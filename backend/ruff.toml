@@ -1,0 +1,43 @@
+target-version = "py312"
+line-length = 100
+indent-width = 4
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "N",   # pep8-naming
+    "ANN", # flake8-annotations (型アノテーション必須)
+    "S",   # flake8-bandit (セキュリティ)
+    "RUF", # ruff固有ルール
+]
+ignore = [
+    "ANN101", # self の型アノテーション不要
+    "ANN102", # cls の型アノテーション不要
+    "S101",   # assert 使用許可 (テストコード用)
+]
+
+[lint.per-file-ignores]
+"tests/**/*.py" = [
+    "ANN",  # テストコードの型アノテーション省略可
+    "S",    # テストコードのセキュリティルール緩和
+]
+
+[lint.isort]
+known-first-party = ["api", "agents", "services", "models"]
+force-sort-within-sections = true
+
+[lint.pep8-naming]
+classmethod-decorators = ["classmethod", "pydantic.validator", "pydantic.field_validator"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
+docstring-code-format = true

@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Nix / direnv
+.direnv/
+result
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+.coverage
+htmlcov/
+
+# Environment variables
+backend/.env.local
+frontend/.env.local
+
+# Node.js
+node_modules/
+frontend/dist/
+
+# Terraform state
+infra/**/*.tfstate
+infra/**/*.tfstate.backup
+infra/**/.terraform/
+infra/**/.terraform.lock.hcl
