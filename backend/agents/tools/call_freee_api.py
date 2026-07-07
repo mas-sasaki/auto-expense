@@ -142,6 +142,19 @@ async def call_freee_api(
         else:
             raise ValueError(f"サポートされていないHTTPメソッド: {method}")
 
+        if res.status_code == 403:
+            # 権限エラーはエージェントが判断してリカバリできるように構造化して返す
+            return {
+                "error": "access_denied",
+                "status_code": 403,
+                "message": (
+                    f"このエンドポイントには権限がありません: {method} {path}."
+                    " このマスタは取得できないため、text入力フィールドとして扱うか"
+                    " 別のアプローチで進めてください。"
+                ),
+                "detail": res.text[:200],
+            }
+
         try:
             res.raise_for_status()
         except Exception as e:
