@@ -75,9 +75,15 @@ _AGENT_INSTRUCTION = """
   `/api/1/items`（品目）、`/api/1/segment_tags`（セグメント）、
   `/api/1/sections`（部門マスタ）
 - 勘定科目(`account_item_id`)は必須です。部門(`section_id`)は任意項目として扱ってください
-- selectフィールドのoptionsは必ず直前にFreee APIを呼び出して取得した実際の値を使うこと:
-  - 勘定科目: `GET /api/1/account_items` → `account_items[].id` と `account_items[].name`
+- 勘定科目マスタ取得: `GET /api/1/account_items` を試みてください
+  - 成功したら `select` 型で options を設定してください
+    (`account_items[].id` と `account_items[].name`)
+  - `{"error": "access_denied", ...}` が返った場合は、`text` 型のフィールドとして
+    ユーザーに数値の account_item_id を直接入力してもらってください
+    (reasonに「勘定科目マスタへのアクセス権限がないため、Freee上のIDを直接入力してください」等と説明)
   - optionsをべた書きすることは禁止。常にAPIレスポンスの値をそのまま使うこと
+- call_freee_api が `{"error": "access_denied", ...}` を返した場合はエラーではなく
+  リカバリして処理を続行してください（該当フィールドを text 入力に切り替える等）
 - 部門(`section_id`)はマスタ取得不可のため、ユーザーに数値入力してもらう `text` 型の
   フィールドとして `missing_fields` に含めてください（未入力なら省略可）
 - 経費申請の登録に必要なのは `company_id`、日付、金額、勘定科目IDです

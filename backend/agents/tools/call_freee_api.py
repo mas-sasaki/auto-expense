@@ -142,11 +142,15 @@ async def call_freee_api(
         else:
             raise ValueError(f"サポートされていないHTTPメソッド: {method}")
 
-        if res.status_code == 403:
-            # 権限エラーはエージェントが判断してリカバリできるように構造化して返す
+        # 権限エラー(401/403)はエージェントが判断してリカバリできるように構造化して返す
+        # Freeeは権限不足を 401 (user_do_not_have_permission) で返すことがある
+        is_permission_error = res.status_code == 403 or (
+            res.status_code == 401 and "user_do_not_have_permission" in res.text
+        )
+        if is_permission_error:
             return {
                 "error": "access_denied",
-                "status_code": 403,
+                "status_code": res.status_code,
                 "message": (
                     f"このエンドポイントには権限がありません: {method} {path}."
                     " このマスタは取得できないため、text入力フィールドとして扱うか"
