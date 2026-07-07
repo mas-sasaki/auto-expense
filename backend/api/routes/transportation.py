@@ -50,7 +50,6 @@ async def _process_transportation(job_id: str, req: TransportationRequest) -> No
         到着地: {req.to_station}
         目的: {req.purpose}
         部門: {req.department}
-        メモタグ（HubSpot番号）: {req.memo_tag}
         運賃: {best_route.get("total_fare", 0)}円
         経路: {best_route.get("summary", "")}
 

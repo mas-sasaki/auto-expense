@@ -9,7 +9,6 @@ _VALID_REQUEST = {
     "from_station": "新宿",
     "to_station": "渋谷",
     "purpose": "顧客訪問",
-    "memo_tag": "HS-001",
     "department": "営業部",
 }
 

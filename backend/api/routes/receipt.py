@@ -46,8 +46,6 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
 
         抽出データ:
         {extracted}
-
-        メモタグ（HubSpot番号）が不足している場合は missing_fields に含めてください。
         """
 
         result = await run_expense_agent(message, session_id=job_id)

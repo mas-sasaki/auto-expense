@@ -72,12 +72,15 @@ class FreeeClient:
 
 
 def get_oauth_authorization_url(redirect_uri: str, state: str) -> str:
+    # scope: Freee 会計の全 API を利用する。マスタ取得 (account_items, sections 等)
+    # を含むため、明示的に read+write を指定する。
     return (
         f"https://accounts.secure.freee.co.jp/public_api/authorize"
         f"?client_id={settings.freee_client_id}"
         f"&redirect_uri={redirect_uri}"
         f"&response_type=code"
         f"&state={state}"
+        f"&scope=read+write"
     )
 
 

@@ -13,7 +13,6 @@ type FormValues = {
   from_station: string
   to_station: string
   purpose: string
-  memo_tag: string
   department: string
 }
 
@@ -22,7 +21,6 @@ const initialForm: FormValues = {
   from_station: '',
   to_station: '',
   purpose: '',
-  memo_tag: '',
   department: '',
 }
 
@@ -107,13 +105,6 @@ export function TransportationPage() {
             value={form.purpose}
             onChange={handleChange('purpose')}
             required
-          />
-          <Input
-            label="メモタグ"
-            type="text"
-            placeholder="例: 営業"
-            value={form.memo_tag}
-            onChange={handleChange('memo_tag')}
           />
           <Input
             label="部門"

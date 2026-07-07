@@ -11,9 +11,15 @@ _MOCK_AGENT_RESULT = {
     "freee_id": None,
     "extracted_data": _MOCK_EXTRACTED,
     "missing_fields": [
-        {"field_key": "memo_tag", "label": "メモタグ", "type": "text", "reason": "必須"}
+        {
+            "field_key": "account_item_id",
+            "label": "勘定科目",
+            "type": "select",
+            "options": [{"value": "1", "label": "旅費交通費"}],
+            "reason": "勘定科目の指定が必要です",
+        }
     ],
-    "message": "メモタグが必要です",
+    "message": "勘定科目が必要です",
 }
 
 
@@ -72,7 +78,7 @@ async def test_submit_expense_calls_agent() -> None:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             res = await client.post(
                 "/api/submit-expense",
-                json={"job_id": "test-job", "user_data": {"memo_tag": "HS-001"}},
+                json={"job_id": "test-job", "user_data": {"account_item_id": 1}},
             )
 
     assert res.status_code == 200

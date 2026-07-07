@@ -39,7 +39,6 @@ class TransportationRequest(BaseModel):
     from_station: str
     to_station: str
     purpose: str
-    memo_tag: str
     department: str
 
 

@@ -44,7 +44,6 @@ export type TransportationRequest = {
   from_station: string
   to_station: string
   purpose: string
-  memo_tag: string
   department: string
 }
 
