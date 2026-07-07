@@ -47,6 +47,21 @@ auto-expense/
 - Freee APIの仕様書をその都度fetchして解釈 (ハードコード排除)
 - 不足情報がある場合のみユーザーに質問 (動的UI生成)
 - ジョブIDを返してポーリングで進捗を返す (SSEは使わない)
+- 社内規約・換算レートはGCSから読み込む (`read_config_file` ツール)
+
+## GCS 設定バケット
+
+社内規約・換算レートはgit管理せず、GCSバケットに直接配置する:
+
+```
+gs://${CONFIG_BUCKET_NAME}/
+├── company-rules.md     # 社内経費・購買ルール（AIのシステムプロンプトに注入）
+└── exchange-rates.json  # 外貨換算レート
+```
+
+- バケット名: `auto-expense-config-{project_id}`（Terraformで管理）
+- テンプレート: `docs/company-rules-template.md`（gitに含む）
+- アップロード: `gcloud storage cp company-rules.md gs://${CONFIG_BUCKET_NAME}/company-rules.md`
 
 ## 開発規約
 

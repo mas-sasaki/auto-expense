@@ -1,0 +1,16 @@
+project_id     = "your-gcp-project-id"
+project_number = "123456789012"
+region         = "asia-northeast1"
+env            = "prod"
+
+backend_url  = "https://<LB_IP>.sslip.io"
+frontend_url = ""
+
+# Step1: terraform apply でlb_ipを取得後、<IP>.sslip.io に更新
+domain = "<LB_IP>.sslip.io"
+
+# IAP設定（terraform.tfvars.local に記載することを推奨）
+# iap_oauth2_client_id     = "xxxxx.apps.googleusercontent.com"
+# iap_oauth2_client_secret = "GOCSPX-xxxxxx"
+iap_members       = ["user:your-email@example.com"]
+developer_email   = "your-email@example.com"

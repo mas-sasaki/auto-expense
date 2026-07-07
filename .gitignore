@@ -18,6 +18,10 @@ htmlcov/
 backend/.env.local
 frontend/.env.local
 
+# Company rules / 社内資料 (managed in GCS, not git)
+docs/company-rules.md
+docs/*.pdf
+
 # Node.js
 node_modules/
 frontend/dist/
@@ -27,3 +31,7 @@ infra/**/*.tfstate
 infra/**/*.tfstate.backup
 infra/**/.terraform/
 infra/**/.terraform.lock.hcl
+
+# Terraform variable files with real values (use *.tfvars.local for env-specific values)
+infra/**/*.tfvars.local
+infra/**/terraform.tfvars

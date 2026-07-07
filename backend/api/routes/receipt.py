@@ -1,0 +1,101 @@
+import uuid
+
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
+
+from agents.expense_agent import analyze_receipt_with_gemini, run_expense_agent
+from models.expense import (
+    AnalyzeReceiptResponse,
+    SubmitExpenseRequest,
+    SubmitExpenseResponse,
+)
+from services.job_service import new_job, save_job, update_job
+
+router = APIRouter(prefix="/api", tags=["receipt"])
+
+_ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic"}
+
+
+@router.post("/analyze-receipt", response_model=AnalyzeReceiptResponse)
+async def analyze_receipt(
+    file: UploadFile, background_tasks: BackgroundTasks
+) -> AnalyzeReceiptResponse:
+    if file.content_type not in _ALLOWED_MIME_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"サポートされていないファイル形式です: {file.content_type}",
+        )
+
+    job_id = str(uuid.uuid4())
+    job_data = new_job(job_id)
+    await save_job(job_id, job_data)
+
+    image_bytes = await file.read()
+    mime_type = file.content_type or "image/jpeg"
+
+    background_tasks.add_task(_process_receipt, job_id, image_bytes, mime_type)
+
+    return AnalyzeReceiptResponse(job_id=job_id, status="processing")
+
+
+async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> None:
+    try:
+        extracted = await analyze_receipt_with_gemini(image_bytes, mime_type)
+
+        message = f"""
+        領収書から以下の情報が抽出されました。経費申請として処理してください。
+
+        抽出データ:
+        {extracted}
+
+        メモタグ（HubSpot番号）が不足している場合は missing_fields に含めてください。
+        """
+
+        result = await run_expense_agent(message, session_id=job_id)
+
+        await update_job(
+            job_id,
+            {
+                "status": result.get("status", "failed"),
+                "result": result.get("extracted_data", extracted),
+                "missing_fields": result.get("missing_fields", []),
+                "error_message": result.get("message")
+                if result.get("status") == "failed"
+                else None,
+            },
+        )
+    except Exception as e:
+        await update_job(
+            job_id,
+            {
+                "status": "failed",
+                "error_message": str(e),
+            },
+        )
+
+
+@router.post("/submit-expense", response_model=SubmitExpenseResponse)
+async def submit_expense(req: SubmitExpenseRequest) -> SubmitExpenseResponse:
+    message = f"""
+    以下のデータで経費申請をFreeeに登録してください。
+
+    ジョブID: {req.job_id}
+    追加データ（ユーザー入力）: {req.user_data}
+
+    Freee API仕様を確認してから登録してください。
+    """
+
+    try:
+        result = await run_expense_agent(message, session_id=req.job_id)
+
+        if result.get("status") == "failed":
+            raise HTTPException(status_code=500, detail=result.get("message", "登録に失敗しました"))
+
+        return SubmitExpenseResponse(
+            success=True,
+            freee_expense_id=result.get("freee_id"),
+            message=result.get("message", "経費申請を登録しました"),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e

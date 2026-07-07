@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run ruff check . 2>&1)",
+      "Bash(uv run ruff check . --fix 2>&1)",
+      "Bash(uv run ruff check tests/ 2>&1)",
+      "Bash(uv run pytest --tb=short -q 2>&1)"
+    ]
+  }
+}

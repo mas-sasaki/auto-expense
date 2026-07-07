@@ -1,0 +1,16 @@
+{
+  "hosting": {
+    "site": "auto-expense-501305",
+    "public": "frontend/dist",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": {
+          "serviceId": "auto-expense-api-prod",
+          "region": "asia-northeast1"
+        }
+      }
+    ]
+  }
+}

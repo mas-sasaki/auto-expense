@@ -1,5 +1,5 @@
 {
-  description = "App Store Analytics Pipeline - Development Environment";
+  description = "auto-expense - 自律型経費精算AIエージェント 開発環境";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -18,12 +18,15 @@
       in {
 
         devShells.default = pkgs.mkShell {
-          name = "appstore-analytics-env";
+          name = "auto-expense-env";
 
           buildInputs = with pkgs; [
             # Python
             python312
             uv
+
+            # Node.js (フロントエンド)
+            nodejs_22
 
             # IaC & Cloud
             terraform
@@ -58,7 +61,7 @@
             fi
 
             clear
-            echo -e "\033[1;36m🚀 Nix devShell activated: App Store Analytics Pipeline\033[0m"
+            echo -e "\033[1;36m🚀 Nix devShell activated: auto-expense\033[0m"
 
             # flake.lock の更新確認
             CURRENT_REV=$(jq -r '.nodes.nixpkgs.locked.rev' flake.lock 2>/dev/null | head -c 7)

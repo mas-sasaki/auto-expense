@@ -17,9 +17,10 @@ select = [
     "RUF", # ruff固有ルール
 ]
 ignore = [
-    "ANN101", # self の型アノテーション不要
-    "ANN102", # cls の型アノテーション不要
     "S101",   # assert 使用許可 (テストコード用)
+    "S105",   # ハードコードパスワード誤検知 (URLのトークン文字列)
+    "RUF001", # 日本語全角文字は意図的
+    "RUF002", # 日本語全角文字は意図的 (docstring)
 ]
 
 [lint.per-file-ignores]
