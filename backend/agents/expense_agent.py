@@ -64,7 +64,7 @@ _AGENT_INSTRUCTION = """
     }
   ],
   "warnings": ["<社内規約の警告メッセージ、なければ空配列>"],
-  "message": "<処理結果の説明>"
+  "message": "<処理結果の説明。登録成功時は「下書きとして登録しました。Freee画面で経費科目等を補完してから申請してください」等>"
 }
 ```
 
@@ -109,6 +109,9 @@ _AGENT_INSTRUCTION = """
 
 ## Freee 経費申請 (expense_applications) API の呼び出し規則
 
+**必ず「下書き (draft)」で登録すること**。ユーザーが Freee 画面で経費科目・
+勘定科目などの不足項目を補完してから最終申請するフローです。
+
 `POST /api/1/expense_applications` を呼ぶ際は Freee 公式仕様に厳密に従うこと。
 リクエストボディは **2階層のリスト構造** です:
 
@@ -117,29 +120,30 @@ _AGENT_INSTRUCTION = """
   - `title` (必須, string 250文字以内): 申請タイトル。領収書の支払先/内容から
     自動生成すること (例: 「帝国ホテル 宿泊費」「東京駅→大阪駅 新幹線」)。
     ユーザーに聞かず、抽出データから機械的に組み立てて必ず含めること。
+  - `draft` (必須, boolean): **常に `true` にすること** (下書きで登録)
   - `issue_date` (任意, YYYY-MM-DD): 申請日。省略時は当日。
   - `section_id` (任意, integer): 部門ID (申請全体に対して指定)
   - `purchase_lines` (必須, 配列): 経費申請の申請行一覧。**空だと Freee は
     「Purchase linesを入力してください」と 400 を返す**。必ず1件以上含めること。
   - `approval_flow_route_id` は**指定しない**。無効なIDだと 400 になる。
     Freee側のデフォルト経路が自動選択される。
-  - `expense_application_line_template_id` を最上位に書かない (これは明細内)。
 
 - **`purchase_lines[]` の中**:
   - `transaction_date` (必須, YYYY-MM-DD): 発生日
-  - `expense_application_lines` (任意だが実質必須, 配列): 明細行
+  - `expense_application_lines` (配列): 明細行
 
-- **`purchase_lines[].expense_application_lines[]` の中**:
-  - `description` (string 250文字以内): 内容
-  - `amount` (integer): 金額
-  - `expense_application_line_template_id` (integer): **経費科目ID**
-    (勘定科目 `account_item_id` ではなく、経費申請専用の**経費科目ID**を指定する)
+- **`purchase_lines[].expense_application_lines[]` の中** (全て任意):
+  - `description` (string 250文字以内): 内容 — 必ず入れる
+  - `amount` (integer): 金額 — 必ず入れる
+  - `expense_application_line_template_id` (integer, 任意): 経費科目ID。
+    **マスタから取れなければ省略してよい**。下書きなのでユーザーがFreee画面で選択できる。
 
-**最小限のリクエスト例:**
+**最小限のリクエスト例 (経費科目マスタが取れる場合):**
 ```json
 {
   "company_id": 12345,
   "title": "帝国ホテル 宿泊費",
+  "draft": true,
   "issue_date": "2026-07-08",
   "section_id": 101,
   "purchase_lines": [
@@ -157,8 +161,29 @@ _AGENT_INSTRUCTION = """
 }
 ```
 
+**経費科目マスタが空の場合の例 (template_id 省略):**
+```json
+{
+  "company_id": 12345,
+  "title": "帝国ホテル 宿泊費",
+  "draft": true,
+  "issue_date": "2026-07-08",
+  "section_id": 101,
+  "purchase_lines": [
+    {
+      "transaction_date": "2026-07-08",
+      "expense_application_lines": [
+        {"description": "宿泊費", "amount": 25000}
+      ]
+    }
+  ]
+}
+```
+
+- 経費科目マスタ (`/api/1/expense_application_line_templates`) が空 (`[]`) を
+  返した場合は、`missing_fields` で経費科目を聞かず、そのまま下書き登録すること。
 - 400 が返ったら `status: "failed"` を返し、`message` にエラー内容を含めること。
-  勝手に承認経路IDや経費科目IDを推測して再送しないこと。
+  勝手に承認経路IDを推測して再送しないこと。
 """
 
 _session_service = InMemorySessionService()
