@@ -1,3 +1,4 @@
+import logging
 import os
 
 from fastapi import FastAPI
@@ -6,6 +7,11 @@ from fastapi.staticfiles import StaticFiles
 
 from api.routes import auth, receipt, status, transportation
 from config import settings
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s - %(message)s",
+)
 
 app = FastAPI(
     title="auto-expense API",

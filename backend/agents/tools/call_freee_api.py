@@ -216,27 +216,28 @@ async def call_freee_api(
     # つけて 400 になるのを防ぐ。下書きなら不要、指定しても大抵無効なID。
     # ボディが nested (`{"expense_application": {...}}`) の場合も対応。
     if method.upper() == "POST" and path.endswith("/expense_applications"):
-        # nested を flatten
+        _logger.warning("expense_applications POST 入力 body keys: %s", list(json_body.keys()))
+        # nested を flatten (再帰的に)
         if "expense_application" in json_body and isinstance(
             json_body["expense_application"], dict
         ):
             nested = json_body.pop("expense_application")
             for k, v in nested.items():
-                json_body.setdefault(k, v)
-            _logger.info("Flattened nested expense_application body")
+                json_body[k] = v
+            _logger.warning("Flattened nested expense_application body")
 
         removed = json_body.pop("approval_flow_route_id", None)
         if removed is not None:
-            _logger.info("approval_flow_route_id=%s を除去", removed)
+            _logger.warning("approval_flow_route_id=%s を除去", removed)
         # approver_id も同様の理由でトラブルの元
         removed_ap = json_body.pop("approver_id", None)
         if removed_ap is not None:
-            _logger.info("approver_id=%s を除去", removed_ap)
+            _logger.warning("approver_id=%s を除去", removed_ap)
         # 下書きで登録することを強制
         json_body["draft"] = True
 
-        _logger.info(
-            "expense_applications POST body keys: %s",
+        _logger.warning(
+            "expense_applications POST 送信直前 body keys: %s",
             list(json_body.keys()),
         )
 
