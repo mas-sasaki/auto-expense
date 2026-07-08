@@ -135,6 +135,49 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
     return company_id
 
 
+_expense_route_cache: dict[str, int | None] = {}
+
+
+async def _get_expense_approval_route_id(
+    access_token: str, company_id: int, user_id: str = "default"
+) -> int | None:
+    """経費申請 (ExpenseApplication) をサポートする申請経路IDを取得する。
+    見つからなければ None。
+    """
+    if user_id in _expense_route_cache:
+        return _expense_route_cache[user_id]
+
+    headers = {"Authorization": f"Bearer {access_token}"}
+    async with httpx.AsyncClient(timeout=30.0) as http:
+        r = await http.get(
+            f"{_FREEE_BASE_URL}/api/1/approval_flow_routes",
+            headers=headers,
+            params={"company_id": company_id},
+        )
+    if r.status_code != 200:
+        _logger.warning("approval_flow_routes 取得失敗: %d", r.status_code)
+        return None
+
+    routes = r.json().get("approval_flow_routes", [])
+    # ExpenseApplication を含むもの → default_route → 先頭 の順に優先
+    for route in routes:
+        if "ExpenseApplication" in route.get("usages", []):
+            _expense_route_cache[user_id] = route["id"]
+            _logger.info(
+                "ExpenseApplication 対応の申請経路を選択: id=%s name=%s",
+                route["id"],
+                route.get("name"),
+            )
+            return route["id"]
+
+    _logger.warning(
+        "ExpenseApplication をサポートする申請経路が見つかりません。"
+        "Freee設定で申請経路を作成してください。"
+    )
+    _expense_route_cache[user_id] = None
+    return None
+
+
 async def prefetch_masters(user_id: str = "default") -> dict[str, Any]:
     """経費申請でよく使うマスタ (sections, expense_application_line_templates) を
     並列で事前取得する。エージェントに渡すことで API 呼び出しループを短縮する。
@@ -212,12 +255,10 @@ async def call_freee_api(
     else:
         json_body.setdefault("company_id", company_id)
 
-    # POST /api/1/expense_applications で LLM が approval_flow_route_id を
-    # つけて 400 になるのを防ぐ。下書きなら不要、指定しても大抵無効なID。
-    # ボディが nested (`{"expense_application": {...}}`) の場合も対応。
+    # POST /api/1/expense_applications で LLM が生成したボディを正規化する
     if method.upper() == "POST" and path.endswith("/expense_applications"):
         _logger.warning("expense_applications POST 入力 body keys: %s", list(json_body.keys()))
-        # nested を flatten (再帰的に)
+        # nested を flatten
         if "expense_application" in json_body and isinstance(
             json_body["expense_application"], dict
         ):
@@ -226,14 +267,15 @@ async def call_freee_api(
                 json_body[k] = v
             _logger.warning("Flattened nested expense_application body")
 
-        removed = json_body.pop("approval_flow_route_id", None)
-        if removed is not None:
-            _logger.warning("approval_flow_route_id=%s を除去", removed)
-        # approver_id も同様の理由でトラブルの元
-        removed_ap = json_body.pop("approver_id", None)
-        if removed_ap is not None:
-            _logger.warning("approver_id=%s を除去", removed_ap)
-        # 下書きで登録することを強制
+        # LLM が推測してくる ID 系は除去してから、正しい経路を自動セット
+        json_body.pop("approval_flow_route_id", None)
+        json_body.pop("approver_id", None)
+
+        valid_route_id = await _get_expense_approval_route_id(access_token, company_id, user_id)
+        if valid_route_id is not None:
+            json_body["approval_flow_route_id"] = valid_route_id
+            _logger.warning("approval_flow_route_id=%s を自動セット", valid_route_id)
+
         json_body["draft"] = True
 
         _logger.warning(

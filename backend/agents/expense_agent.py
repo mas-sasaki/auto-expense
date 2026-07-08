@@ -82,7 +82,11 @@ _AGENT_INSTRUCTION = """
   `/api/1/items`（品目）、`/api/1/segment_tags`（セグメント）、
   `/api/1/account_items`（勘定科目マスタ - 経費申請では直接使わない）、
   `/api/1/request_forms`（存在しないエンドポイント）、
-  `/api/1/approval_flow_routes`（申請経路の指定不要）
+  `/api/1/approval_flow_routes`（申請経路の指定不要、コード側で自動処理）、
+  `/api/1/receipts`（ファイルボックス。job_id を receipt_id と混同しない。
+  領収書の Freee ID がない限り絶対に呼ばないこと）
+- **job_id (UUID) は Freee の receipt_id (Integer) ではない**。ジョブID を
+  Freee API のパスパラメータに使わないこと。
 - **マスタ取得 (経費科目・部門) は select 型で表示すること**:
   - **経費科目 (優先)**: エンドポイントは正確に
     **`/api/1/expense_application_line_templates`** (`expense_application_line_templates`
