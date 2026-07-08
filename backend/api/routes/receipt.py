@@ -4,7 +4,11 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 
 from agents.expense_agent import analyze_receipt_with_gemini, run_expense_agent
-from agents.tools.call_freee_api import prefetch_masters, upload_receipt_to_freee
+from agents.tools.call_freee_api import (
+    get_expense_application,
+    prefetch_masters,
+    upload_receipt_to_freee,
+)
 from models.expense import (
     AnalyzeReceiptResponse,
     SubmitExpenseRequest,
@@ -142,13 +146,20 @@ async def submit_expense(req: SubmitExpenseRequest) -> SubmitExpenseResponse:
 
         freee_id = result.get("freee_id")
         freee_url = None
+        freee_details = None
         if freee_id:
             freee_url = f"https://p.secure.freee.co.jp/#/expense_applications/{freee_id}"
+            # デモ用: 審査員が Freee アカウント無しで登録内容を確認できるよう詳細を取得
+            try:
+                freee_details = await get_expense_application(freee_id)
+            except Exception:
+                freee_details = None
 
         return SubmitExpenseResponse(
             success=True,
             freee_expense_id=freee_id,
             freee_url=freee_url,
+            freee_details=freee_details,
             message=result.get("message", "経費申請を登録しました"),
         )
     except HTTPException:

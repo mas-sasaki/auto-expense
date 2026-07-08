@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from api.routes import auth, receipt, status, transportation
+from api.routes import auth, freee_view, receipt, status, transportation
 from config import settings
 
 logging.basicConfig(
@@ -31,6 +31,7 @@ app.include_router(auth.router)
 app.include_router(receipt.router)
 app.include_router(status.router)
 app.include_router(transportation.router)
+app.include_router(freee_view.router)
 
 
 @app.get("/health")

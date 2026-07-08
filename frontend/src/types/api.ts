@@ -38,6 +38,7 @@ export type SubmitExpenseResponse = {
   success: boolean
   freee_expense_id: string | null
   freee_url: string | null
+  freee_details: Record<string, unknown> | null
   message: string
 }
 

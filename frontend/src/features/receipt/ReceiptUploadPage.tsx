@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { uploadReceipt, submitExpense } from './api'
+import { FreeeDetailsCard } from './FreeeDetailsCard'
 import { useJobPoller } from '../../hooks/useJobPoller'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -17,6 +18,7 @@ export function ReceiptUploadPage() {
     message: string
     freee_expense_id: string | null
     freee_url: string | null
+    freee_details: Record<string, unknown> | null
   } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -289,6 +291,11 @@ export function ReceiptUploadPage() {
                       Freee で申請を開く →
                     </a>
                   </p>
+                )}
+                {submitResult.freee_details && (
+                  <FreeeDetailsCard
+                    details={submitResult.freee_details as Record<string, unknown>}
+                  />
                 )}
               </div>
             )}

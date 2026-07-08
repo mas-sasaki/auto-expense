@@ -32,6 +32,7 @@ class SubmitExpenseResponse(BaseModel):
     success: bool
     freee_expense_id: str | None = None
     freee_url: str | None = None
+    freee_details: dict[str, Any] | None = None
     message: str
 
 

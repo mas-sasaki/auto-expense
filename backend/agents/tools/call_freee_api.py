@@ -138,6 +138,47 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
 _payment_route_cache: dict[str, int | None] = {}
 
 
+async def get_expense_application(
+    application_id: int | str, user_id: str = "default"
+) -> dict[str, Any] | None:
+    """Freee 経費申請の詳細を取得する。"""
+    access_token = await _get_access_token(user_id)
+    company_id = await _get_company_id(access_token, user_id)
+    headers = {"Authorization": f"Bearer {access_token}"}
+    async with httpx.AsyncClient(timeout=30.0) as http:
+        r = await http.get(
+            f"{_FREEE_BASE_URL}/api/1/expense_applications/{application_id}",
+            headers=headers,
+            params={"company_id": company_id},
+        )
+    if r.status_code != 200:
+        _logger.warning("expense_application 取得失敗: %d %s", r.status_code, r.text[:200])
+        return None
+    return r.json().get("expense_application")
+
+
+async def download_receipt_image(
+    receipt_id: int | str, user_id: str = "default"
+) -> tuple[bytes, str] | None:
+    """Freee ファイルボックスの領収書画像をダウンロードする。
+    Returns: (bytes, content_type) or None
+    """
+    access_token = await _get_access_token(user_id)
+    company_id = await _get_company_id(access_token, user_id)
+    headers = {"Authorization": f"Bearer {access_token}"}
+    async with httpx.AsyncClient(timeout=60.0) as http:
+        r = await http.get(
+            f"{_FREEE_BASE_URL}/api/1/receipts/{receipt_id}/download",
+            headers=headers,
+            params={"company_id": company_id},
+        )
+    if r.status_code != 200:
+        _logger.warning("receipt download 失敗: %d %s", r.status_code, r.text[:200])
+        return None
+    content_type = r.headers.get("content-type", "application/octet-stream")
+    return r.content, content_type
+
+
 async def upload_receipt_to_freee(
     image_bytes: bytes,
     mime_type: str,
