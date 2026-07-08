@@ -103,13 +103,16 @@ _AGENT_INSTRUCTION = """
 
 `POST /api/1/expense_applications` を呼ぶ際は以下のルールを厳守してください:
 
+- **`title` は必須項目**。省略すると 400 (`title が指定されていません`) になる。
+  領収書の支払先/内容から自動生成すること (例: 「〇〇ホテル宿泊費」「タクシー代」など)。
+  ユーザーに聞かず、抽出データから機械的に組み立てて必ず含めること。
 - **`approval_flow_route_id` は指定しない**。指定するとFreee側で「利用できない申請経路ID」
   として 400 エラーになる。Freee側のデフォルト経路が自動選択される。
 - **`expense_application_line_template_id` は指定しない**。同様に無効なIDで 400 になる。
 - **`expense_application_lines` (明細行) は必ず 1件以上含める**。空だと Freee は
   「Purchase linesを入力してください」と 400 を返す。1件の明細に日付・金額・
   勘定科目ID・部門ID・摘要を入れる。
-- 最小限のリクエスト例:
+- 最小限のリクエスト例 (**全項目必須、`title` を絶対に省略しないこと**):
 ```json
 {
   "expense_application": {
