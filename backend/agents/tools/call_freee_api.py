@@ -78,7 +78,11 @@ async def _get_access_token(user_id: str) -> str:
 
 
 async def _get_company_id(access_token: str, user_id: str) -> int:
-    """ユーザーのデフォルト事業所IDを取得してキャッシュする。"""
+    """ユーザーのデフォルト事業所IDを取得してキャッシュする。
+
+    role が `product_linkage` の事業所はマスタ取得APIに権限がないため、
+    admin/full 権限の事業所を優先的に選択する。
+    """
     if user_id in _company_id_cache:
         return _company_id_cache[user_id]
 
@@ -93,7 +97,17 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
         detail = f"keys: {list(data.keys())}, response: {str(data)[:300]}"
         raise RuntimeError(f"Freeeに紐づく事業所が見つかりません ({detail})")
 
-    company_id = companies[0]["id"]
+    # product_linkage は API 連携用の限定ロールでマスタ取得不可のため後回し
+    def _role_priority(company: dict[str, Any]) -> int:
+        role = company.get("role", "")
+        if role == "admin":
+            return 0
+        if role == "product_linkage":
+            return 2
+        return 1
+
+    sorted_companies = sorted(companies, key=_role_priority)
+    company_id = sorted_companies[0]["id"]
     _company_id_cache[user_id] = company_id
     return company_id
 
