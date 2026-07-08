@@ -159,11 +159,19 @@ async def _get_expense_approval_route_id(
         return None
 
     routes = r.json().get("approval_flow_routes", [])
+    _logger.warning(
+        "取得した申請経路 %d件: %s",
+        len(routes),
+        [
+            {"id": ro.get("id"), "name": ro.get("name"), "usages": ro.get("usages")}
+            for ro in routes
+        ],
+    )
     # ExpenseApplication を含むもの → default_route → 先頭 の順に優先
     for route in routes:
         if "ExpenseApplication" in route.get("usages", []):
             _expense_route_cache[user_id] = route["id"]
-            _logger.info(
+            _logger.warning(
                 "ExpenseApplication 対応の申請経路を選択: id=%s name=%s",
                 route["id"],
                 route.get("name"),
