@@ -239,16 +239,18 @@ async def prefetch_masters(user_id: str = "default") -> dict[str, Any]:
                 return r.json()
             return {"error": r.status_code, "body": r.text[:300]}
 
-    sections_data, account_items_data = await asyncio.gather(
+    sections_data, templates_data = await asyncio.gather(
         _get("/api/1/sections"),
-        _get("/api/1/account_items"),
+        _get("/api/1/expense_application_line_templates"),
     )
 
     return {
         "company_id": company_id,
         "sections": sections_data.get("sections", []) if "error" not in sections_data else [],
-        "account_items": account_items_data.get("account_items", [])
-        if "error" not in account_items_data
+        "expense_application_line_templates": templates_data.get(
+            "expense_application_line_templates", []
+        )
+        if "error" not in templates_data
         else [],
     }
 
@@ -292,42 +294,33 @@ async def call_freee_api(
     else:
         json_body.setdefault("company_id", company_id)
 
-    # POST /api/1/expense_applications は使えない環境なので払出依頼に振替える
+    # POST /api/1/expense_applications で LLM が生成したボディを正規化する
     if method.upper() == "POST" and path.endswith("/expense_applications"):
-        _logger.warning(
-            "expense_applications POST を payment_requests に振替えます (テスト事業所制限)"
-        )
-        path = "/api/1/payment_requests"
-        # ボディを payment_requests 形式に変換
-        json_body = _convert_expense_to_payment_body(json_body)
+        import json as _json
 
-    # POST /api/1/payment_requests で LLM が生成したボディを正規化する
-    if method.upper() == "POST" and path.endswith("/payment_requests"):
-        _logger.warning("payment_requests POST 入力 body keys: %s", list(json_body.keys()))
+        _logger.warning(
+            "expense_applications POST 入力 body: %s",
+            _json.dumps(json_body, ensure_ascii=False)[:1200],
+        )
         # nested を flatten
-        if "payment_request" in json_body and isinstance(json_body["payment_request"], dict):
-            nested = json_body.pop("payment_request")
+        if "expense_application" in json_body and isinstance(
+            json_body["expense_application"], dict
+        ):
+            nested = json_body.pop("expense_application")
             for k, v in nested.items():
                 json_body[k] = v
-            _logger.warning("Flattened nested payment_request body")
+            _logger.warning("Flattened nested expense_application body")
 
-        # LLM が推測してくる route/approver は除去
+        # LLM が推測してくる route/approver は除去 (draftなら未指定でFreee自動選択)
         json_body.pop("approval_flow_route_id", None)
         json_body.pop("approver_id", None)
 
-        # PaymentRequest 対応の経路を自動選択
-        valid_route_id = await _get_payment_approval_route_id(access_token, company_id, user_id)
-        if valid_route_id is not None:
-            json_body["approval_flow_route_id"] = valid_route_id
-            _logger.warning("approval_flow_route_id=%s を自動セット", valid_route_id)
-
-        # 必須項目のデフォルト
+        # 下書きで登録
         json_body["draft"] = True
-        json_body.setdefault("issue_date", datetime.now(UTC).strftime("%Y-%m-%d"))
 
         _logger.warning(
-            "payment_requests POST 送信直前 body keys: %s",
-            list(json_body.keys()),
+            "expense_applications POST 送信直前 body: %s",
+            _json.dumps(json_body, ensure_ascii=False)[:1200],
         )
 
     async with httpx.AsyncClient(timeout=30.0) as http:

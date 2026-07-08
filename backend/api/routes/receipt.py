@@ -54,14 +54,13 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
             for s in masters.get("sections", [])
             if s.get("available", True)
         ]
-        account_options = [
-            {"value": str(a["id"]), "label": a["name"]}
-            for a in masters.get("account_items", [])
-            if a.get("available", True)
-        ][:100]  # 大量にあると context を圧迫するため上位100件
+        templates_options = [
+            {"value": str(t["id"]), "label": t["name"]}
+            for t in masters.get("expense_application_line_templates", [])
+        ]
 
         message = f"""
-        領収書から以下の情報が抽出されました。支払依頼として処理してください。
+        領収書から以下の情報が抽出されました。経費申請として処理してください。
 
         抽出データ:
         {extracted}
@@ -71,8 +70,8 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
         部門 (section options):
         {json.dumps(sections_options, ensure_ascii=False)}
 
-        勘定科目 (account_item options, 上位100件):
-        {json.dumps(account_options, ensure_ascii=False)}
+        経費科目 (expense_application_line_template options):
+        {json.dumps(templates_options, ensure_ascii=False)}
 
         company_id: {masters.get("company_id")}
         """
@@ -121,8 +120,7 @@ async def submit_expense(req: SubmitExpenseRequest) -> SubmitExpenseResponse:
         freee_id = result.get("freee_id")
         freee_url = None
         if freee_id:
-            # 支払依頼として登録される (テスト事業所制限のため)
-            freee_url = f"https://p.secure.freee.co.jp/#/payment_requests/{freee_id}"
+            freee_url = f"https://p.secure.freee.co.jp/#/expense_applications/{freee_id}"
 
         return SubmitExpenseResponse(
             success=True,

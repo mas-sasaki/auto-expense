@@ -109,33 +109,33 @@ _AGENT_INSTRUCTION = """
 - 外貨が含まれる場合は `fetch_web_content("https://open.er-api.com/v6/latest/JPY")` で
   最新の換算レートを取得してください（`rates` キーに各通貨→JPYの逆数が入っています）
 
-## Freee 支払依頼 (payment_requests) API の呼び出し規則
+## Freee 経費申請 (expense_applications) API の呼び出し規則
 
-**このアプリでは経費相当の申請を `POST /api/1/payment_requests` (支払依頼) として
-登録します。** (Freee 事業所プランの制約で経費申請カスタム経路が使えないため。)
-勘定科目を line で直接指定でき、既存の申請経路が利用できます。
+`POST /api/1/expense_applications` を **draft=true (下書き)** で登録する。
+draft の場合、承認経路 (approval_flow_route_id) は必須ではなく、
+Freee が自動選択する (Freee公式ドキュメント参照)。
 
-**必ず「下書き (draft: true)」で登録**。ユーザーが Freee 画面で不足項目を
-補完してから最終申請するフロー。
+**Freee 公式ドキュメントより、申請時の必須項目:**
+- 最上位: `title` (申請タイトル)
+- 項目行: `amount` (金額), `transaction_date` (日付), `description` (内容)
 
 - **最上位フィールド**:
   - `company_id` (必須, integer): 事業所ID
-  - `title` (必須, string): 申請タイトル。領収書の支払先/内容から自動生成
-    (例: 「帝国ホテル 宿泊費」「東京駅→大阪駅 新幹線」)。ユーザーに聞かず、
-    抽出データから機械的に組み立てて必ず含めること。
+  - `title` (必須, string 250文字以内): 申請タイトル。領収書の支払先/内容から
+    自動生成 (例: 「帝国ホテル 宿泊費」)。ユーザーに聞かず抽出データから作る。
   - `draft` (必須, boolean): **常に `true`**
-  - `issue_date` (必須, YYYY-MM-DD): 申請日。領収書日付を使う。
-  - `approval_flow_route_id` (必須, integer): **コード側で自動セットされるので
-    エージェントが指定する必要はない**。
-  - `payment_request_lines` (必須, 配列): 明細行。1件以上必須。
+  - `issue_date` (任意, YYYY-MM-DD): 申請日。省略時は当日。
+  - `section_id` (任意, integer): 部門ID (申請全体)
+  - `purchase_lines` (必須, 配列): 明細行の親配列
+  - **`approval_flow_route_id` は絶対に指定しない** (Freeeに自動選択させる)
+  - **`approver_id` も指定しない**
 
-- **`payment_request_lines[]` の中**:
+- **`purchase_lines[]` の中**:
+  - `transaction_date` (必須, YYYY-MM-DD): 発生日 = 領収書日付
+
+- **`purchase_lines[].expense_application_lines[]` の中**:
+  - `description` (必須, string 250文字以内): 内容
   - `amount` (必須, integer): 金額
-  - `description` (string): 内容
-  - `account_item_id` (integer, 任意): 勘定科目ID。**マスタから取れれば指定**、
-    取れなければ省略 (下書きなのでユーザーが Freee 画面で選べる)
-  - `tax_code` (integer, account_item_id 指定時は必須): 税区分。不明な場合は 0 (対象外)
-  - `section_id` (integer, 任意): 部門ID
 
 **最小限のリクエスト例:**
 ```json
@@ -144,21 +144,20 @@ _AGENT_INSTRUCTION = """
   "title": "帝国ホテル 宿泊費",
   "draft": true,
   "issue_date": "2026-07-08",
-  "payment_request_lines": [
+  "section_id": 101,
+  "purchase_lines": [
     {
-      "amount": 25000,
-      "description": "宿泊費",
-      "account_item_id": 987,
-      "tax_code": 0,
-      "section_id": 101
+      "transaction_date": "2026-07-08",
+      "expense_application_lines": [
+        {"description": "宿泊費", "amount": 25000}
+      ]
     }
   ]
 }
 ```
 
-- 勘定科目マスタは事前取得の `account_items` を使う (メッセージに inline 済み)
+- 経費科目マスタが空の場合 `expense_application_line_template_id` は省略してよい
 - 400 が返ったら `status: "failed"` を返し、`message` にエラー内容を含めること
-- `/api/1/expense_applications` は使わない (このテスト事業所では動作不可)
 """
 
 _session_service = InMemorySessionService()
