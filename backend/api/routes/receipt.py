@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 
 from agents.expense_agent import analyze_receipt_with_gemini, run_expense_agent
 from agents.tools.call_freee_api import (
+    current_receipt_id,
     get_expense_application,
     prefetch_masters,
     upload_receipt_to_freee,
@@ -81,6 +82,10 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
             amount=extracted.get("amount") if isinstance(extracted, dict) else None,
         )
 
+        # receipt_id をジョブに保存 (submit-expense で参照できるように)
+        if receipt_id is not None:
+            await update_job(job_id, {"freee_receipt_id": receipt_id})
+
         message = f"""
         領収書から以下の情報が抽出されました。経費申請として処理してください。
 
@@ -129,17 +134,33 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
 
 @router.post("/submit-expense", response_model=SubmitExpenseResponse)
 async def submit_expense(req: SubmitExpenseRequest) -> SubmitExpenseResponse:
+    # 事前アップロード済みの receipt_id をジョブから取得
+    from services.job_service import get_job
+
+    job_data = await get_job(req.job_id) or {}
+    receipt_id = job_data.get("freee_receipt_id")
+
     message = f"""
     以下のデータで経費申請をFreeeに登録してください。
 
     ジョブID: {req.job_id}
     追加データ（ユーザー入力）: {req.user_data}
 
+    ## 領収書ファイルボックスID
+    receipt_id: {receipt_id}
+    (必ず purchase_lines[0].receipt_id にこの値を設定すること。
+    None の場合は指定不要)
+
     Freee API仕様を確認してから登録してください。
     """
 
     try:
-        result = await run_expense_agent(message, session_id=req.job_id)
+        # ContextVar に receipt_id をセットして call_freee_api が拾えるようにする
+        token = current_receipt_id.set(receipt_id if isinstance(receipt_id, int) else None)
+        try:
+            result = await run_expense_agent(message, session_id=req.job_id)
+        finally:
+            current_receipt_id.reset(token)
 
         if result.get("status") == "failed":
             raise HTTPException(status_code=500, detail=result.get("message", "登録に失敗しました"))
@@ -148,7 +169,7 @@ async def submit_expense(req: SubmitExpenseRequest) -> SubmitExpenseResponse:
         freee_url = None
         freee_details = None
         if freee_id:
-            freee_url = f"https://p.secure.freee.co.jp/#/expense_applications/{freee_id}"
+            freee_url = f"https://secure.freee.co.jp/expense_applications_v2/{freee_id}"
             # デモ用: 審査員が Freee アカウント無しで登録内容を確認できるよう詳細を取得
             try:
                 freee_details = await get_expense_application(freee_id)

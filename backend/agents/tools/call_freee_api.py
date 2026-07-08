@@ -1,3 +1,4 @@
+from contextvars import ContextVar
 from datetime import UTC, datetime
 import logging
 from typing import Any
@@ -8,6 +9,9 @@ import httpx
 from config import settings
 
 _logger = logging.getLogger(__name__)
+
+# submit-expense のリクエストに紐づいた receipt_id を伝搬させるための ContextVar
+current_receipt_id: ContextVar[int | None] = ContextVar("current_receipt_id", default=None)
 
 _db: firestore.AsyncClient | None = None
 _company_id_cache: dict[str, int] = {}
@@ -405,6 +409,15 @@ async def call_freee_api(
 
         # 下書きで登録
         json_body["draft"] = True
+
+        # receipt_id を purchase_lines[0] に強制注入 (LLMが忘れがち)
+        receipt_id_ctx = current_receipt_id.get()
+        if receipt_id_ctx and isinstance(json_body.get("purchase_lines"), list):
+            for pl in json_body["purchase_lines"]:
+                if isinstance(pl, dict) and not pl.get("receipt_id"):
+                    pl["receipt_id"] = receipt_id_ctx
+                    _logger.warning("purchase_lines に receipt_id=%s を注入", receipt_id_ctx)
+                    break
 
         _logger.warning(
             "expense_applications POST 送信直前 body: %s",

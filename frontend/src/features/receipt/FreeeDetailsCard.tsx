@@ -31,7 +31,7 @@ export function FreeeDetailsCard({ details }: Props) {
   return (
     <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
       <h3 className="mb-2 text-sm font-semibold text-blue-900">
-        Freee 登録内容 (審査員向け確認用)
+        Freee 登録内容
       </h3>
       <dl className="space-y-1 text-xs text-blue-900">
         {applicationNumber && (
