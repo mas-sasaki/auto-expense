@@ -71,10 +71,12 @@ _AGENT_INSTRUCTION = """
 ## 注意事項
 
 - 経費申請の登録に必要なのは `company_id`、`title`、`purchase_lines` (明細行) です
-- 以下のエンドポイントは呼び出さないでください（経費申請に不要）:
+- 以下のエンドポイントは呼び出さないでください（経費申請に不要 or 存在しない）:
   `/api/1/partners`（取引先）、`/api/1/tags`（メモタグ）、
   `/api/1/items`（品目）、`/api/1/segment_tags`（セグメント）、
-  `/api/1/account_items`（勘定科目マスタ - 経費申請では直接使わない）
+  `/api/1/account_items`（勘定科目マスタ - 経費申請では直接使わない）、
+  `/api/1/request_forms`（存在しないエンドポイント）、
+  `/api/1/approval_flow_routes`（申請経路の指定不要）
 - **マスタ取得 (経費科目・部門) は select 型で表示すること**:
   - **経費科目 (優先)**: エンドポイントは正確に
     **`/api/1/expense_application_line_templates`** (`expense_application_line_templates`

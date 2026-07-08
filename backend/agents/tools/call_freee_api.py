@@ -135,6 +135,81 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
     return company_id
 
 
+_DEFAULT_EXPENSE_CATEGORIES = [
+    {"name": "交通費", "account_keywords": ["旅費交通費", "交通費"]},
+    {"name": "宿泊費", "account_keywords": ["旅費交通費", "宿泊費"]},
+    {"name": "会議費", "account_keywords": ["会議費"]},
+    {"name": "消耗品費", "account_keywords": ["消耗品費"]},
+    {"name": "通信費", "account_keywords": ["通信費"]},
+    {"name": "その他経費", "account_keywords": ["雑費", "その他"]},
+]
+
+
+async def _bootstrap_expense_categories(
+    access_token: str,
+    company_id: int,
+) -> int:
+    """経費科目マスタが空のときにデフォルトを自動作成する。
+
+    Returns:
+        作成した件数。
+    """
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=30.0) as http:
+        # 勘定科目マスタ取得
+        r_acc = await http.get(
+            f"{_FREEE_BASE_URL}/api/1/account_items",
+            headers=headers,
+            params={"company_id": company_id},
+        )
+        if r_acc.status_code != 200:
+            _logger.warning("account_items 取得失敗: %d", r_acc.status_code)
+            return 0
+        account_items = r_acc.json().get("account_items", [])
+
+        def _find_account_id(keywords: list[str]) -> int | None:
+            for kw in keywords:
+                for a in account_items:
+                    if kw in a.get("name", ""):
+                        return a["id"]
+            # 見つからなければ最初の available な勘定科目
+            for a in account_items:
+                if a.get("available"):
+                    return a["id"]
+            return None
+
+        created = 0
+        for cat in _DEFAULT_EXPENSE_CATEGORIES:
+            account_id = _find_account_id(cat["account_keywords"])
+            if account_id is None:
+                continue
+            payload = {
+                "company_id": company_id,
+                "name": cat["name"],
+                "account_item_id": account_id,
+                "tax_code": 0,  # 対象外
+            }
+            r_post = await http.post(
+                f"{_FREEE_BASE_URL}/api/1/expense_application_line_templates",
+                headers=headers,
+                json=payload,
+            )
+            if r_post.status_code in (200, 201):
+                created += 1
+            else:
+                _logger.warning(
+                    "経費科目 '%s' 作成失敗: %d %s",
+                    cat["name"],
+                    r_post.status_code,
+                    r_post.text[:200],
+                )
+    _logger.info("経費科目を %d 件 bootstrap しました", created)
+    return created
+
+
 async def call_freee_api(
     method: str,
     path: str,
@@ -229,4 +304,21 @@ async def call_freee_api(
                 f" → {res.status_code} {res.text[:200]}"
             ) from e
 
-        return res.json()
+        result = res.json()
+
+        # 経費科目マスタが空なら自動 bootstrap して再取得
+        if (
+            method.upper() == "GET"
+            and path.endswith("/expense_application_line_templates")
+            and isinstance(result, dict)
+            and not result.get("expense_application_line_templates")
+        ):
+            _logger.info("経費科目マスタが空。bootstrap を試みる")
+            created = await _bootstrap_expense_categories(access_token, company_id)
+            if created > 0:
+                # 再取得
+                r_retry = await http.get(url, headers=headers, params=params)
+                if r_retry.status_code == 200:
+                    result = r_retry.json()
+
+        return result
