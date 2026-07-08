@@ -55,17 +55,17 @@ _AGENT_INSTRUCTION = """
   "extracted_data": { ... },
   "missing_fields": [
     {
-      "field_key": "expense_application_line_template_id",
-      "label": "経費科目",
+      "field_key": "account_item_id",
+      "label": "勘定科目",
       "type": "select",
-      "options": "<Freee APIから取得した [{\"value\": \"ID\", \"label\": \"経費科目名\"}]>",
-      "reason": "経費科目の指定が必要です"
+      "options": "<事前取得済み account_items から抽出 [{\"value\": \"ID\", \"label\": \"名称\"}]>",
+      "reason": "勘定科目の指定が必要です"
     },
     {
       "field_key": "section_id",
       "label": "部門",
       "type": "select",
-      "options": "<Freee APIから取得した実際の選択肢 [{\"value\": \"ID\", \"label\": \"名称\"}]>",
+      "options": "<事前取得済み sections から抽出 [{\"value\": \"ID\", \"label\": \"名称\"}]>",
       "reason": "部門の指定が必要です"
     }
   ],
@@ -76,30 +76,22 @@ _AGENT_INSTRUCTION = """
 
 ## 注意事項
 
-- 経費申請の登録に必要なのは `company_id`、`title`、`purchase_lines` (明細行) です
-- 以下のエンドポイントは呼び出さないでください（経費申請に不要 or 存在しない）:
+- 支払依頼の登録に必要なのは `company_id`、`title`、`draft: true`、`issue_date`、
+  `payment_request_lines` (明細行) です。`approval_flow_route_id` はコード側で自動セット。
+- 以下のエンドポイントは呼び出さないでください（不要 or 動作不可）:
+  `/api/1/expense_applications`（このテスト事業所では使えない）、
+  `/api/1/expense_application_line_templates`（支払依頼では不要）、
   `/api/1/partners`（取引先）、`/api/1/tags`（メモタグ）、
   `/api/1/items`（品目）、`/api/1/segment_tags`（セグメント）、
-  `/api/1/account_items`（勘定科目マスタ - 経費申請では直接使わない）、
   `/api/1/request_forms`（存在しないエンドポイント）、
   `/api/1/approval_flow_routes`（申請経路の指定不要、コード側で自動処理）、
-  `/api/1/receipts`（ファイルボックス。job_id を receipt_id と混同しない。
-  領収書の Freee ID がない限り絶対に呼ばないこと）
-- **job_id (UUID) は Freee の receipt_id (Integer) ではない**。ジョブID を
-  Freee API のパスパラメータに使わないこと。
-- **マスタ取得 (経費科目・部門) は select 型で表示すること**:
-  - **経費科目 (優先)**: エンドポイントは正確に
-    **`/api/1/expense_application_line_templates`** (`expense_application_line_templates`
-    と綴る。`line_` を絶対に省略しないこと。`expense_application_templates` は
-    存在しない誤りで 404 になる)。
-    レスポンスの `expense_application_line_templates[]` の各要素 `id` と `name` を
-    options として使う。label には `name` (経費科目名) を使い、参考として
-    `account_item_name` (勘定科目名) を括弧付きで併記してもよい。
-    (例: `{"value": "5", "label": "交通費 (旅費交通費)"}`)
-  - 部門: `GET /api/1/sections` → `sections[].id` と `sections[].name`
-  - `{"error": "access_denied", ...}` が返った場合は、`status: "failed"` を返し、
-    message に「Freee連携の権限が不足しています。Freeeで再度連携し直してください」と説明する
-  - options のべた書き禁止。常にAPIレスポンスの値をそのまま使うこと
+  `/api/1/receipts`（ファイルボックス。job_id を receipt_id と混同しない）
+- **job_id (UUID) は Freee の内部ID (Integer) ではない**。ジョブID を Freee API の
+  パスパラメータに使わないこと。
+- **マスタは事前取得済み** (メッセージに account_items/sections が JSON で inline):
+  - 勘定科目 (`account_items`): `account_items[].id` と `account_items[].name`
+  - 部門 (`sections`): `sections[].id` と `sections[].name`
+  - **`call_freee_api` で GET を再度呼ばず、渡された JSON をそのまま options に使う**
 
 ## 社内規約の適用ルール
 
@@ -117,83 +109,56 @@ _AGENT_INSTRUCTION = """
 - 外貨が含まれる場合は `fetch_web_content("https://open.er-api.com/v6/latest/JPY")` で
   最新の換算レートを取得してください（`rates` キーに各通貨→JPYの逆数が入っています）
 
-## Freee 経費申請 (expense_applications) API の呼び出し規則
+## Freee 支払依頼 (payment_requests) API の呼び出し規則
 
-**必ず「下書き (draft)」で登録すること**。ユーザーが Freee 画面で経費科目・
-勘定科目などの不足項目を補完してから最終申請するフローです。
+**このアプリでは経費相当の申請を `POST /api/1/payment_requests` (支払依頼) として
+登録します。** (Freee 事業所プランの制約で経費申請カスタム経路が使えないため。)
+勘定科目を line で直接指定でき、既存の申請経路が利用できます。
 
-`POST /api/1/expense_applications` を呼ぶ際は Freee 公式仕様に厳密に従うこと。
-リクエストボディは **2階層のリスト構造** です:
+**必ず「下書き (draft: true)」で登録**。ユーザーが Freee 画面で不足項目を
+補完してから最終申請するフロー。
 
 - **最上位フィールド**:
   - `company_id` (必須, integer): 事業所ID
-  - `title` (必須, string 250文字以内): 申請タイトル。領収書の支払先/内容から
-    自動生成すること (例: 「帝国ホテル 宿泊費」「東京駅→大阪駅 新幹線」)。
-    ユーザーに聞かず、抽出データから機械的に組み立てて必ず含めること。
-  - `draft` (必須, boolean): **常に `true` にすること** (下書きで登録)
-  - `issue_date` (任意, YYYY-MM-DD): 申請日。省略時は当日。
-  - `section_id` (任意, integer): 部門ID (申請全体に対して指定)
-  - `purchase_lines` (必須, 配列): 経費申請の申請行一覧。**空だと Freee は
-    「Purchase linesを入力してください」と 400 を返す**。必ず1件以上含めること。
-  - `approval_flow_route_id` は**指定しない**。無効なIDだと 400 になる。
-    Freee側のデフォルト経路が自動選択される。
+  - `title` (必須, string): 申請タイトル。領収書の支払先/内容から自動生成
+    (例: 「帝国ホテル 宿泊費」「東京駅→大阪駅 新幹線」)。ユーザーに聞かず、
+    抽出データから機械的に組み立てて必ず含めること。
+  - `draft` (必須, boolean): **常に `true`**
+  - `issue_date` (必須, YYYY-MM-DD): 申請日。領収書日付を使う。
+  - `approval_flow_route_id` (必須, integer): **コード側で自動セットされるので
+    エージェントが指定する必要はない**。
+  - `payment_request_lines` (必須, 配列): 明細行。1件以上必須。
 
-- **`purchase_lines[]` の中**:
-  - `transaction_date` (必須, YYYY-MM-DD): 発生日
-  - `expense_application_lines` (配列): 明細行
+- **`payment_request_lines[]` の中**:
+  - `amount` (必須, integer): 金額
+  - `description` (string): 内容
+  - `account_item_id` (integer, 任意): 勘定科目ID。**マスタから取れれば指定**、
+    取れなければ省略 (下書きなのでユーザーが Freee 画面で選べる)
+  - `tax_code` (integer, account_item_id 指定時は必須): 税区分。不明な場合は 0 (対象外)
+  - `section_id` (integer, 任意): 部門ID
 
-- **`purchase_lines[].expense_application_lines[]` の中** (全て任意):
-  - `description` (string 250文字以内): 内容 — 必ず入れる
-  - `amount` (integer): 金額 — 必ず入れる
-  - `expense_application_line_template_id` (integer, 任意): 経費科目ID。
-    **マスタから取れなければ省略してよい**。下書きなのでユーザーがFreee画面で選択できる。
-
-**最小限のリクエスト例 (経費科目マスタが取れる場合):**
+**最小限のリクエスト例:**
 ```json
 {
   "company_id": 12345,
   "title": "帝国ホテル 宿泊費",
   "draft": true,
   "issue_date": "2026-07-08",
-  "section_id": 101,
-  "purchase_lines": [
+  "payment_request_lines": [
     {
-      "transaction_date": "2026-07-08",
-      "expense_application_lines": [
-        {
-          "description": "宿泊費",
-          "amount": 25000,
-          "expense_application_line_template_id": 5
-        }
-      ]
+      "amount": 25000,
+      "description": "宿泊費",
+      "account_item_id": 987,
+      "tax_code": 0,
+      "section_id": 101
     }
   ]
 }
 ```
 
-**経費科目マスタが空の場合の例 (template_id 省略):**
-```json
-{
-  "company_id": 12345,
-  "title": "帝国ホテル 宿泊費",
-  "draft": true,
-  "issue_date": "2026-07-08",
-  "section_id": 101,
-  "purchase_lines": [
-    {
-      "transaction_date": "2026-07-08",
-      "expense_application_lines": [
-        {"description": "宿泊費", "amount": 25000}
-      ]
-    }
-  ]
-}
-```
-
-- 経費科目マスタ (`/api/1/expense_application_line_templates`) が空 (`[]`) を
-  返した場合は、`missing_fields` で経費科目を聞かず、そのまま下書き登録すること。
-- 400 が返ったら `status: "failed"` を返し、`message` にエラー内容を含めること。
-  勝手に承認経路IDを推測して再送しないこと。
+- 勘定科目マスタは事前取得の `account_items` を使う (メッセージに inline 済み)
+- 400 が返ったら `status: "failed"` を返し、`message` にエラー内容を含めること
+- `/api/1/expense_applications` は使わない (このテスト事業所では動作不可)
 """
 
 _session_service = InMemorySessionService()

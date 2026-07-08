@@ -135,95 +135,86 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
     return company_id
 
 
-_expense_route_cache: dict[str, int | None] = {}
+_payment_route_cache: dict[str, int | None] = {}
 
 
-async def _get_expense_approval_route_id(
+def _convert_expense_to_payment_body(body: dict[str, Any]) -> dict[str, Any]:
+    """expense_applications 形式のボディを payment_requests 形式に変換する。"""
+    result: dict[str, Any] = {
+        "company_id": body.get("company_id"),
+        "title": body.get("title", "経費申請"),
+        "draft": True,
+    }
+    if "issue_date" in body:
+        result["issue_date"] = body["issue_date"]
+    if "description" in body:
+        result["description"] = body["description"]
+
+    # purchase_lines[].expense_application_lines[] → payment_request_lines[]
+    pr_lines: list[dict[str, Any]] = []
+    for pl in body.get("purchase_lines", []) or []:
+        transaction_date = pl.get("transaction_date")
+        for eal in pl.get("expense_application_lines", []) or []:
+            line: dict[str, Any] = {
+                "amount": eal.get("amount", 0),
+            }
+            if eal.get("description"):
+                line["description"] = eal["description"]
+            if transaction_date and "issue_date" not in result:
+                result["issue_date"] = transaction_date
+            pr_lines.append(line)
+
+    # 空なら 1件のダミーを入れておく (必須のため)
+    if not pr_lines:
+        pr_lines.append({"amount": 0, "description": body.get("title", "経費")})
+    result["payment_request_lines"] = pr_lines
+
+    # 最上位の section_id は line に配る (payment_requests では明細レベル)
+    section_id = body.get("section_id")
+    if section_id:
+        for line in result["payment_request_lines"]:
+            line.setdefault("section_id", section_id)
+
+    return result
+
+
+async def _get_payment_approval_route_id(
     access_token: str, company_id: int, user_id: str = "default"
 ) -> int | None:
-    """経費申請 (ExpenseApplication) をサポートする申請経路IDを取得する。
-    見つからなければ None。
-    """
-    if user_id in _expense_route_cache:
-        return _expense_route_cache[user_id]
+    """PaymentRequest をサポートする申請経路IDを取得する。"""
+    if user_id in _payment_route_cache:
+        return _payment_route_cache[user_id]
 
     headers = {"Authorization": f"Bearer {access_token}"}
     async with httpx.AsyncClient(timeout=30.0) as http:
-        # usage=ExpenseApplication で経費申請対応の経路だけをフィルタする
         r = await http.get(
             f"{_FREEE_BASE_URL}/api/1/approval_flow_routes",
             headers=headers,
-            params={"company_id": company_id, "usage": "ExpenseApplication"},
+            params={"company_id": company_id, "usage": "PaymentRequest"},
         )
     if r.status_code != 200:
-        _logger.warning("approval_flow_routes 取得失敗: %d %s", r.status_code, r.text[:300])
+        _logger.warning("PaymentRequest routes 取得失敗: %d", r.status_code)
         return None
-
     routes = r.json().get("approval_flow_routes", [])
     _logger.warning(
-        "ExpenseApplication 対応の申請経路 %d件: %s",
+        "PaymentRequest 対応の申請経路 %d件: %s",
         len(routes),
-        [{"id": ro.get("id"), "name": ro.get("name"), "usages": ro.get("usages")} for ro in routes],
+        [{"id": ro.get("id"), "name": ro.get("name")} for ro in routes],
     )
-
     if not routes:
-        _logger.warning(
-            "ExpenseApplication 専用の申請経路が見つかりません。"
-            "汎用ルートから利用可能なものを探します。"
-        )
-        # フォールバック: usage 未指定で全ルートを取得
-        async with httpx.AsyncClient(timeout=30.0) as http:
-            r2 = await http.get(
-                f"{_FREEE_BASE_URL}/api/1/approval_flow_routes",
-                headers=headers,
-                params={"company_id": company_id},
-            )
-        if r2.status_code == 200:
-            all_routes = r2.json().get("approval_flow_routes", [])
-            _logger.warning(
-                "汎用ルート %d件: %s",
-                len(all_routes),
-                [
-                    {"id": ro.get("id"), "name": ro.get("name"), "usages": ro.get("usages")}
-                    for ro in all_routes
-                ],
-            )
-            if all_routes:
-                # "指定なし" 系を優先
-                for route in all_routes:
-                    if route.get("definition_system"):
-                        _expense_route_cache[user_id] = route["id"]
-                        _logger.warning(
-                            "システム定義ルートをフォールバック: id=%s name=%s",
-                            route["id"],
-                            route.get("name"),
-                        )
-                        return route["id"]
-                first = all_routes[0]
-                _expense_route_cache[user_id] = first["id"]
-                return first["id"]
-        _expense_route_cache[user_id] = None
+        _payment_route_cache[user_id] = None
         return None
-
-    # default_route があればそれを、なければ先頭
+    # default_route があればそれ、なければシステム定義の「指定なし」を優先
     for route in routes:
         if route.get("default_route"):
-            _expense_route_cache[user_id] = route["id"]
-            _logger.warning(
-                "default の申請経路を選択: id=%s name=%s",
-                route["id"],
-                route.get("name"),
-            )
+            _payment_route_cache[user_id] = route["id"]
             return route["id"]
-
-    first = routes[0]
-    _expense_route_cache[user_id] = first["id"]
-    _logger.warning(
-        "先頭の申請経路を選択: id=%s name=%s",
-        first["id"],
-        first.get("name"),
-    )
-    return first["id"]
+    for route in routes:
+        if route.get("name") == "指定なし":
+            _payment_route_cache[user_id] = route["id"]
+            return route["id"]
+    _payment_route_cache[user_id] = routes[0]["id"]
+    return routes[0]["id"]
 
 
 async def prefetch_masters(user_id: str = "default") -> dict[str, Any]:
@@ -248,18 +239,16 @@ async def prefetch_masters(user_id: str = "default") -> dict[str, Any]:
                 return r.json()
             return {"error": r.status_code, "body": r.text[:300]}
 
-    sections_data, templates_data = await asyncio.gather(
+    sections_data, account_items_data = await asyncio.gather(
         _get("/api/1/sections"),
-        _get("/api/1/expense_application_line_templates"),
+        _get("/api/1/account_items"),
     )
 
     return {
         "company_id": company_id,
         "sections": sections_data.get("sections", []) if "error" not in sections_data else [],
-        "expense_application_line_templates": templates_data.get(
-            "expense_application_line_templates", []
-        )
-        if "error" not in templates_data
+        "account_items": account_items_data.get("account_items", [])
+        if "error" not in account_items_data
         else [],
     }
 
@@ -303,31 +292,41 @@ async def call_freee_api(
     else:
         json_body.setdefault("company_id", company_id)
 
-    # POST /api/1/expense_applications で LLM が生成したボディを正規化する
+    # POST /api/1/expense_applications は使えない環境なので払出依頼に振替える
     if method.upper() == "POST" and path.endswith("/expense_applications"):
-        _logger.warning("expense_applications POST 入力 body keys: %s", list(json_body.keys()))
+        _logger.warning(
+            "expense_applications POST を payment_requests に振替えます (テスト事業所制限)"
+        )
+        path = "/api/1/payment_requests"
+        # ボディを payment_requests 形式に変換
+        json_body = _convert_expense_to_payment_body(json_body)
+
+    # POST /api/1/payment_requests で LLM が生成したボディを正規化する
+    if method.upper() == "POST" and path.endswith("/payment_requests"):
+        _logger.warning("payment_requests POST 入力 body keys: %s", list(json_body.keys()))
         # nested を flatten
-        if "expense_application" in json_body and isinstance(
-            json_body["expense_application"], dict
-        ):
-            nested = json_body.pop("expense_application")
+        if "payment_request" in json_body and isinstance(json_body["payment_request"], dict):
+            nested = json_body.pop("payment_request")
             for k, v in nested.items():
                 json_body[k] = v
-            _logger.warning("Flattened nested expense_application body")
+            _logger.warning("Flattened nested payment_request body")
 
-        # LLM が推測してくる ID 系は除去してから、正しい経路を自動セット
+        # LLM が推測してくる route/approver は除去
         json_body.pop("approval_flow_route_id", None)
         json_body.pop("approver_id", None)
 
-        valid_route_id = await _get_expense_approval_route_id(access_token, company_id, user_id)
+        # PaymentRequest 対応の経路を自動選択
+        valid_route_id = await _get_payment_approval_route_id(access_token, company_id, user_id)
         if valid_route_id is not None:
             json_body["approval_flow_route_id"] = valid_route_id
             _logger.warning("approval_flow_route_id=%s を自動セット", valid_route_id)
 
+        # 必須項目のデフォルト
         json_body["draft"] = True
+        json_body.setdefault("issue_date", datetime.now(UTC).strftime("%Y-%m-%d"))
 
         _logger.warning(
-            "expense_applications POST 送信直前 body keys: %s",
+            "payment_requests POST 送信直前 body keys: %s",
             list(json_body.keys()),
         )
 
