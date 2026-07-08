@@ -1,10 +1,13 @@
 from datetime import UTC, datetime
+import logging
 from typing import Any
 
 from google.cloud import firestore
 import httpx
 
 from config import settings
+
+_logger = logging.getLogger(__name__)
 
 _db: firestore.AsyncClient | None = None
 _company_id_cache: dict[str, int] = {}
@@ -148,6 +151,13 @@ async def call_freee_api(
             res.status_code == 401 and "user_do_not_have_permission" in res.text
         )
         if is_permission_error:
+            _logger.warning(
+                "Freee API access denied: %s %s -> %d, response=%s",
+                method,
+                path,
+                res.status_code,
+                res.text[:500],
+            )
             return {
                 "error": "access_denied",
                 "status_code": res.status_code,
@@ -156,8 +166,18 @@ async def call_freee_api(
                     " このマスタは取得できないため、text入力フィールドとして扱うか"
                     " 別のアプローチで進めてください。"
                 ),
-                "detail": res.text[:200],
+                "detail": res.text[:500],
             }
+
+        # 401/403以外のエラーもログに記録
+        if res.status_code >= 400:
+            _logger.warning(
+                "Freee API error: %s %s -> %d, response=%s",
+                method,
+                path,
+                res.status_code,
+                res.text[:500],
+            )
 
         try:
             res.raise_for_status()

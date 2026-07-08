@@ -98,3 +98,66 @@ async def freee_auth_status() -> dict[str, bool]:
     db = _get_db()
     doc = await db.collection("freee_tokens").document("default").get()
     return {"connected": doc.exists, "demo": False}
+
+
+@router.get("/freee/debug")
+async def freee_debug() -> dict:
+    """Freee API の呼び出しを直接試して、生の応答を返す (デバッグ用)。
+    トークン本体は返さない。
+    """
+    import httpx
+
+    from agents.tools.call_freee_api import _get_access_token
+
+    db = _get_db()
+    doc = await db.collection("freee_tokens").document("default").get()
+    if not doc.exists:
+        return {"error": "no_token"}
+
+    data = doc.to_dict() or {}
+    saved_at = data.get("saved_at")
+    expires_in = data.get("expires_in")
+
+    try:
+        token = await _get_access_token("default")
+    except Exception as e:
+        return {"error": f"token_load_failed: {e}"}
+
+    results = {}
+    async with httpx.AsyncClient(timeout=30.0) as http:
+        headers = {"Authorization": f"Bearer {token}"}
+        # /api/1/companies
+        r1 = await http.get("https://api.freee.co.jp/api/1/companies", headers=headers)
+        results["companies"] = {
+            "status": r1.status_code,
+            "body": r1.text[:400],
+        }
+        companies = r1.json().get("companies", []) if r1.status_code == 200 else []
+        if companies:
+            company_id = companies[0]["id"]
+            # /api/1/account_items
+            r2 = await http.get(
+                "https://api.freee.co.jp/api/1/account_items",
+                headers=headers,
+                params={"company_id": company_id},
+            )
+            results["account_items"] = {
+                "status": r2.status_code,
+                "body": r2.text[:600],
+            }
+            # /api/1/sections
+            r3 = await http.get(
+                "https://api.freee.co.jp/api/1/sections",
+                headers=headers,
+                params={"company_id": company_id},
+            )
+            results["sections"] = {
+                "status": r3.status_code,
+                "body": r3.text[:600],
+            }
+
+    return {
+        "token_saved_at": saved_at,
+        "token_expires_in": expires_in,
+        "results": results,
+    }
