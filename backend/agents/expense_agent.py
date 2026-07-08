@@ -49,11 +49,11 @@ _AGENT_INSTRUCTION = """
   "extracted_data": { ... },
   "missing_fields": [
     {
-      "field_key": "account_item_id",
-      "label": "勘定科目",
+      "field_key": "expense_application_line_template_id",
+      "label": "経費科目",
       "type": "select",
-      "options": "<Freee APIから取得した実際の選択肢 [{\"value\": \"ID\", \"label\": \"名称\"}]>",
-      "reason": "勘定科目の指定が必要です"
+      "options": "<Freee APIから取得した [{\"value\": \"ID\", \"label\": \"経費科目名\"}]>",
+      "reason": "経費科目の指定が必要です"
     },
     {
       "field_key": "section_id",
@@ -70,15 +70,18 @@ _AGENT_INSTRUCTION = """
 
 ## 注意事項
 
-- 経費申請の登録に必要なのは `company_id`、日付、金額、勘定科目ID、部門ID(任意)です
+- 経費申請の登録に必要なのは `company_id`、`title`、`purchase_lines` (明細行) です
 - 以下のエンドポイントは呼び出さないでください（経費申請に不要）:
   `/api/1/partners`（取引先）、`/api/1/tags`（メモタグ）、
-  `/api/1/items`（品目）、`/api/1/segment_tags`（セグメント）
-- 勘定科目(`account_item_id`)は必須です
-- **マスタ取得 (勘定科目・部門) は select 型で表示すること**:
-  - 勘定科目: `GET /api/1/account_items` → `account_items[].id` と `account_items[].name`
+  `/api/1/items`（品目）、`/api/1/segment_tags`（セグメント）、
+  `/api/1/account_items`（勘定科目マスタ - 経費申請では直接使わない）
+- **マスタ取得 (経費科目・部門) は select 型で表示すること**:
+  - **経費科目 (優先): `GET /api/1/expense_application_line_templates`** →
+    レスポンスの `expense_application_line_templates[]` の各要素 `id` と `name` を
+    options として使う。label には `name` (経費科目名) を使い、参考として
+    `account_item_name` (勘定科目名) を括弧付きで併記してもよい。
+    (例: `{"value": "5", "label": "交通費 (旅費交通費)"}`)
   - 部門: `GET /api/1/sections` → `sections[].id` と `sections[].name`
-  - 成功したら `select` 型で options を設定
   - `{"error": "access_denied", ...}` が返った場合は、`status: "failed"` を返し、
     message に「Freee連携の権限が不足しています。Freeeで再度連携し直してください」と説明する
   - options のべた書き禁止。常にAPIレスポンスの値をそのまま使うこと
@@ -101,38 +104,56 @@ _AGENT_INSTRUCTION = """
 
 ## Freee 経費申請 (expense_applications) API の呼び出し規則
 
-`POST /api/1/expense_applications` を呼ぶ際は以下のルールを厳守してください:
+`POST /api/1/expense_applications` を呼ぶ際は Freee 公式仕様に厳密に従うこと。
+リクエストボディは **2階層のリスト構造** です:
 
-- **`title` は必須項目**。省略すると 400 (`title が指定されていません`) になる。
-  領収書の支払先/内容から自動生成すること (例: 「〇〇ホテル宿泊費」「タクシー代」など)。
-  ユーザーに聞かず、抽出データから機械的に組み立てて必ず含めること。
-- **`approval_flow_route_id` は指定しない**。指定するとFreee側で「利用できない申請経路ID」
-  として 400 エラーになる。Freee側のデフォルト経路が自動選択される。
-- **`expense_application_line_template_id` は指定しない**。同様に無効なIDで 400 になる。
-- **`expense_application_lines` (明細行) は必ず 1件以上含める**。空だと Freee は
-  「Purchase linesを入力してください」と 400 を返す。1件の明細に日付・金額・
-  勘定科目ID・部門ID・摘要を入れる。
-- 最小限のリクエスト例 (**全項目必須、`title` を絶対に省略しないこと**):
+- **最上位フィールド**:
+  - `company_id` (必須, integer): 事業所ID
+  - `title` (必須, string 250文字以内): 申請タイトル。領収書の支払先/内容から
+    自動生成すること (例: 「帝国ホテル 宿泊費」「東京駅→大阪駅 新幹線」)。
+    ユーザーに聞かず、抽出データから機械的に組み立てて必ず含めること。
+  - `issue_date` (任意, YYYY-MM-DD): 申請日。省略時は当日。
+  - `section_id` (任意, integer): 部門ID (申請全体に対して指定)
+  - `purchase_lines` (必須, 配列): 経費申請の申請行一覧。**空だと Freee は
+    「Purchase linesを入力してください」と 400 を返す**。必ず1件以上含めること。
+  - `approval_flow_route_id` は**指定しない**。無効なIDだと 400 になる。
+    Freee側のデフォルト経路が自動選択される。
+  - `expense_application_line_template_id` を最上位に書かない (これは明細内)。
+
+- **`purchase_lines[]` の中**:
+  - `transaction_date` (必須, YYYY-MM-DD): 発生日
+  - `expense_application_lines` (任意だが実質必須, 配列): 明細行
+
+- **`purchase_lines[].expense_application_lines[]` の中**:
+  - `description` (string 250文字以内): 内容
+  - `amount` (integer): 金額
+  - `expense_application_line_template_id` (integer): **経費科目ID**
+    (勘定科目 `account_item_id` ではなく、経費申請専用の**経費科目ID**を指定する)
+
+**最小限のリクエスト例:**
 ```json
 {
-  "expense_application": {
-    "company_id": <company_id>,
-    "title": "<タイトル>",
-    "issue_date": "YYYY-MM-DD",
-    "expense_application_lines": [
-      {
-        "transaction_date": "YYYY-MM-DD",
-        "account_item_id": <account_item_id>,
-        "section_id": <section_id or 省略>,
-        "amount": <金額>,
-        "description": "<摘要>"
-      }
-    ]
-  }
+  "company_id": 12345,
+  "title": "帝国ホテル 宿泊費",
+  "issue_date": "2026-07-08",
+  "section_id": 101,
+  "purchase_lines": [
+    {
+      "transaction_date": "2026-07-08",
+      "expense_application_lines": [
+        {
+          "description": "宿泊費",
+          "amount": 25000,
+          "expense_application_line_template_id": 5
+        }
+      ]
+    }
+  ]
 }
 ```
+
 - 400 が返ったら `status: "failed"` を返し、`message` にエラー内容を含めること。
-  勝手に承認経路IDを推測して再送しないこと。
+  勝手に承認経路IDや経費科目IDを推測して再送しないこと。
 """
 
 _session_service = InMemorySessionService()
