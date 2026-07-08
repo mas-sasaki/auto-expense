@@ -78,23 +78,42 @@ async def _get_access_token(user_id: str) -> str:
 
 
 async def _get_company_id(access_token: str, user_id: str) -> int:
-    """ユーザーのデフォルト事業所IDを取得してキャッシュする。
+    """ユーザーのデフォルト事業所IDを取得する。
+
+    キャッシュ階層:
+    1. プロセス内メモリ (`_company_id_cache`) — 最速
+    2. Firestore の `freee_tokens/{user_id}.company_id` — 再起動やインスタンス跨ぎでも共有
+    3. Freee API `/api/1/companies` — 初回のみ。以降は永続キャッシュに保存される
 
     role が `product_linkage` の事業所はマスタ取得APIに権限がないため、
     admin/full 権限の事業所を優先的に選択する。
     """
+    # 1. メモリキャッシュ
     if user_id in _company_id_cache:
         return _company_id_cache[user_id]
 
+    db = _get_db()
+    token_doc_ref = db.collection("freee_tokens").document(user_id)
+
+    # 2. Firestore に保存済みの company_id
+    doc = await token_doc_ref.get()
+    if doc.exists:
+        data = doc.to_dict() or {}
+        saved_company_id = data.get("company_id")
+        if isinstance(saved_company_id, int):
+            _company_id_cache[user_id] = saved_company_id
+            return saved_company_id
+
+    # 3. Freee API から取得
     headers = {"Authorization": f"Bearer {access_token}"}
     async with httpx.AsyncClient(timeout=30.0) as http:
         res = await http.get(f"{_FREEE_BASE_URL}/api/1/companies", headers=headers)
         res.raise_for_status()
-        data = res.json()
+        api_data = res.json()
 
-    companies = data.get("companies", [])
+    companies = api_data.get("companies", [])
     if not companies:
-        detail = f"keys: {list(data.keys())}, response: {str(data)[:300]}"
+        detail = f"keys: {list(api_data.keys())}, response: {str(api_data)[:300]}"
         raise RuntimeError(f"Freeeに紐づく事業所が見つかりません ({detail})")
 
     # product_linkage は API 連携用の限定ロールでマスタ取得不可のため後回し
@@ -108,7 +127,11 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
 
     sorted_companies = sorted(companies, key=_role_priority)
     company_id = sorted_companies[0]["id"]
+
+    # 両方のキャッシュ層に保存
     _company_id_cache[user_id] = company_id
+    await token_doc_ref.update({"company_id": company_id})
+
     return company_id
 
 
