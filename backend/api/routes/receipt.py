@@ -89,9 +89,15 @@ async def submit_expense(req: SubmitExpenseRequest) -> SubmitExpenseResponse:
         if result.get("status") == "failed":
             raise HTTPException(status_code=500, detail=result.get("message", "登録に失敗しました"))
 
+        freee_id = result.get("freee_id")
+        freee_url = None
+        if freee_id:
+            freee_url = f"https://p.secure.freee.co.jp/#/expense_applications/{freee_id}"
+
         return SubmitExpenseResponse(
             success=True,
-            freee_expense_id=result.get("freee_id"),
+            freee_expense_id=freee_id,
+            freee_url=freee_url,
             message=result.get("message", "経費申請を登録しました"),
         )
     except HTTPException:

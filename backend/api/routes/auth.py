@@ -124,6 +124,7 @@ async def freee_debug() -> dict:
         return {"error": f"token_load_failed: {e}"}
 
     results = {}
+    company_id: int | None = None
     async with httpx.AsyncClient(timeout=30.0) as http:
         headers = {"Authorization": f"Bearer {token}"}
         # /api/1/companies
@@ -134,7 +135,12 @@ async def freee_debug() -> dict:
         }
         companies = r1.json().get("companies", []) if r1.status_code == 200 else []
         if companies:
-            company_id = companies[0]["id"]
+            # call_freee_api._get_company_id と同じロジック (admin優先)
+            def _prio(c: dict) -> int:
+                r = c.get("role", "")
+                return 0 if r == "admin" else (2 if r == "product_linkage" else 1)
+
+            company_id = sorted(companies, key=_prio)[0]["id"]
             # /api/1/account_items
             r2 = await http.get(
                 "https://api.freee.co.jp/api/1/account_items",
@@ -155,9 +161,21 @@ async def freee_debug() -> dict:
                 "status": r3.status_code,
                 "body": r3.text[:600],
             }
+            # /api/1/expense_application_line_templates
+            r4 = await http.get(
+                "https://api.freee.co.jp/api/1/expense_application_line_templates",
+                headers=headers,
+                params={"company_id": company_id},
+            )
+            results["expense_application_line_templates"] = {
+                "status": r4.status_code,
+                "body": r4.text[:1000],
+            }
 
     return {
         "token_saved_at": saved_at,
         "token_expires_in": expires_in,
+        "selected_company_id": company_id,
+        "companies_count": len(companies),
         "results": results,
     }

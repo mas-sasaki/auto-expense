@@ -31,6 +31,7 @@ class SubmitExpenseRequest(BaseModel):
 class SubmitExpenseResponse(BaseModel):
     success: bool
     freee_expense_id: str | None = None
+    freee_url: str | None = None
     message: str
 
 

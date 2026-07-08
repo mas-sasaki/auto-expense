@@ -16,6 +16,7 @@ export function ReceiptUploadPage() {
     success: boolean
     message: string
     freee_expense_id: string | null
+    freee_url: string | null
   } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -275,6 +276,18 @@ export function ReceiptUploadPage() {
                 {submitResult.freee_expense_id && (
                   <p className="mt-1 text-xs text-green-700">
                     Freee 経費ID: {submitResult.freee_expense_id}
+                  </p>
+                )}
+                {submitResult.freee_url && (
+                  <p className="mt-1 text-xs">
+                    <a
+                      href={submitResult.freee_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-blue-600 underline hover:text-blue-800"
+                    >
+                      Freee で申請を開く →
+                    </a>
                   </p>
                 )}
               </div>
