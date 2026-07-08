@@ -23,8 +23,8 @@ _state_store: dict[str, str] = {}
 
 
 @router.get("/freee")
-async def freee_auth_start() -> RedirectResponse:
-    if settings.demo_mode:
+async def freee_auth_start(force: bool = False) -> RedirectResponse:
+    if settings.demo_mode and not force:
         return RedirectResponse(url=f"{_FRONTEND_BASE_URL}/?freee=demo")
     state = secrets.token_urlsafe(16)
     _state_store[state] = "pending"

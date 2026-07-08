@@ -121,26 +121,28 @@ export function HomePage() {
               </p>
             )}
           </div>
-          {!demoMode && (
-            <div className="flex gap-2">
-              <a
-                href="/api/auth/freee"
-                className={`rounded-lg px-4 py-2 text-sm font-medium text-white ${
-                  freeeConnected
-                    ? 'bg-gray-400 hover:bg-gray-500'
-                    : 'bg-amber-600 hover:bg-amber-700'
-                }`}
-              >
-                {freeeConnected ? '再連携する' : 'Freeeと連携する'}
-              </a>
-              <button
-                onClick={() => setShowTokenInput((v) => !v)}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-              >
-                トークン設定
-              </button>
-            </div>
-          )}
+          <div className="flex gap-2">
+            <a
+              href={demoMode ? '/api/auth/freee?force=true' : '/api/auth/freee'}
+              className={`rounded-lg px-4 py-2 text-sm font-medium text-white ${
+                freeeConnected
+                  ? 'bg-gray-400 hover:bg-gray-500'
+                  : 'bg-amber-600 hover:bg-amber-700'
+              }`}
+            >
+              {demoMode
+                ? '共有トークンを更新'
+                : freeeConnected
+                  ? '再連携する'
+                  : 'Freeeと連携する'}
+            </a>
+            <button
+              onClick={() => setShowTokenInput((v) => !v)}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+            >
+              トークン設定
+            </button>
+          </div>
         </div>
 
         {showTokenInput && (
