@@ -171,15 +171,25 @@ async def freee_debug() -> dict:
                 "status": r4.status_code,
                 "body": r4.text[:1000],
             }
-            # /api/1/approval_flow_routes
+            # /api/1/approval_flow_routes (全経路)
             r5 = await http.get(
                 "https://api.freee.co.jp/api/1/approval_flow_routes",
                 headers=headers,
-                params={"company_id": company_id, "request_form_id": 1},
+                params={"company_id": company_id},
             )
-            results["approval_flow_routes"] = {
+            results["approval_flow_routes_all"] = {
                 "status": r5.status_code,
                 "body": r5.text[:1500],
+            }
+            # /api/1/approval_flow_routes?usage=ExpenseApplication
+            r5b = await http.get(
+                "https://api.freee.co.jp/api/1/approval_flow_routes",
+                headers=headers,
+                params={"company_id": company_id, "usage": "ExpenseApplication"},
+            )
+            results["approval_flow_routes_expense"] = {
+                "status": r5b.status_code,
+                "body": r5b.text[:1500],
             }
             # /api/1/approval_requests/forms
             r6 = await http.get(

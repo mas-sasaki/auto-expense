@@ -149,41 +149,50 @@ async def _get_expense_approval_route_id(
 
     headers = {"Authorization": f"Bearer {access_token}"}
     async with httpx.AsyncClient(timeout=30.0) as http:
+        # usage=ExpenseApplication で経費申請対応の経路だけをフィルタする
         r = await http.get(
             f"{_FREEE_BASE_URL}/api/1/approval_flow_routes",
             headers=headers,
-            params={"company_id": company_id},
+            params={"company_id": company_id, "usage": "ExpenseApplication"},
         )
     if r.status_code != 200:
-        _logger.warning("approval_flow_routes 取得失敗: %d", r.status_code)
+        _logger.warning("approval_flow_routes 取得失敗: %d %s", r.status_code, r.text[:300])
         return None
 
     routes = r.json().get("approval_flow_routes", [])
     _logger.warning(
-        "取得した申請経路 %d件: %s",
+        "ExpenseApplication 対応の申請経路 %d件: %s",
         len(routes),
-        [
-            {"id": ro.get("id"), "name": ro.get("name"), "usages": ro.get("usages")}
-            for ro in routes
-        ],
+        [{"id": ro.get("id"), "name": ro.get("name"), "usages": ro.get("usages")} for ro in routes],
     )
-    # ExpenseApplication を含むもの → default_route → 先頭 の順に優先
+
+    if not routes:
+        _logger.warning(
+            "ExpenseApplication をサポートする申請経路が見つかりません。"
+            "Freee経費申請の設定画面で申請経路を作成してください。"
+        )
+        _expense_route_cache[user_id] = None
+        return None
+
+    # default_route があればそれを、なければ先頭
     for route in routes:
-        if "ExpenseApplication" in route.get("usages", []):
+        if route.get("default_route"):
             _expense_route_cache[user_id] = route["id"]
             _logger.warning(
-                "ExpenseApplication 対応の申請経路を選択: id=%s name=%s",
+                "default の申請経路を選択: id=%s name=%s",
                 route["id"],
                 route.get("name"),
             )
             return route["id"]
 
+    first = routes[0]
+    _expense_route_cache[user_id] = first["id"]
     _logger.warning(
-        "ExpenseApplication をサポートする申請経路が見つかりません。"
-        "Freee設定で申請経路を作成してください。"
+        "先頭の申請経路を選択: id=%s name=%s",
+        first["id"],
+        first.get("name"),
     )
-    _expense_route_cache[user_id] = None
-    return None
+    return first["id"]
 
 
 async def prefetch_masters(user_id: str = "default") -> dict[str, Any]:
