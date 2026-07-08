@@ -4,7 +4,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 
 from agents.expense_agent import analyze_receipt_with_gemini, run_expense_agent
-from agents.tools.call_freee_api import prefetch_masters
+from agents.tools.call_freee_api import prefetch_masters, upload_receipt_to_freee
 from models.expense import (
     AnalyzeReceiptResponse,
     SubmitExpenseRequest,
@@ -59,6 +59,24 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
             for t in masters.get("expense_application_line_templates", [])
         ]
 
+        # 抽出データを使って Freee ファイルボックスに領収書をアップロード
+        # 経費申請作成時に receipt_id を紐付けるため
+        ext_map = {
+            "image/jpeg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp",
+            "image/heic": "heic",
+        }
+        filename = f"receipt-{job_id[:8]}.{ext_map.get(mime_type, 'jpg')}"
+        receipt_id = await upload_receipt_to_freee(
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            filename=filename,
+            partner_name=extracted.get("vendor") if isinstance(extracted, dict) else None,
+            issue_date=extracted.get("date") if isinstance(extracted, dict) else None,
+            amount=extracted.get("amount") if isinstance(extracted, dict) else None,
+        )
+
         message = f"""
         領収書から以下の情報が抽出されました。経費申請として処理してください。
 
@@ -74,6 +92,11 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
         {json.dumps(templates_options, ensure_ascii=False)}
 
         company_id: {masters.get("company_id")}
+
+        ## Freeeファイルボックスにアップロード済みの領収書
+        receipt_id: {receipt_id}
+        (このIDを purchase_lines[0].receipt_id に必ず設定してください。
+        None の場合は指定不要)
         """
 
         result = await run_expense_agent(message, session_id=job_id)

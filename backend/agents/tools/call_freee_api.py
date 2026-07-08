@@ -138,6 +138,53 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
 _payment_route_cache: dict[str, int | None] = {}
 
 
+async def upload_receipt_to_freee(
+    image_bytes: bytes,
+    mime_type: str,
+    filename: str = "receipt.jpg",
+    partner_name: str | None = None,
+    issue_date: str | None = None,
+    amount: int | None = None,
+    user_id: str = "default",
+) -> int | None:
+    """領収書画像を Freee ファイルボックスにアップロードし、receipt_id を返す。
+    失敗時は None。
+    """
+    access_token = await _get_access_token(user_id)
+    company_id = await _get_company_id(access_token, user_id)
+
+    headers = {"Authorization": f"Bearer {access_token}"}
+    data: dict[str, Any] = {
+        "company_id": str(company_id),
+        "document_type": "receipt",
+    }
+    if partner_name:
+        data["receipt_metadatum_partner_name"] = partner_name[:255]
+    if issue_date:
+        data["receipt_metadatum_issue_date"] = issue_date
+    if amount is not None:
+        data["receipt_metadatum_amount"] = str(amount)
+
+    files = {"receipt": (filename, image_bytes, mime_type)}
+
+    async with httpx.AsyncClient(timeout=60.0) as http:
+        r = await http.post(
+            f"{_FREEE_BASE_URL}/api/1/receipts",
+            headers=headers,
+            data=data,
+            files=files,
+        )
+    if r.status_code not in (200, 201):
+        _logger.warning("Freee receipts upload 失敗: %d %s", r.status_code, r.text[:300])
+        return None
+
+    body = r.json()
+    receipt = body.get("receipt") or body
+    receipt_id = receipt.get("id") if isinstance(receipt, dict) else None
+    _logger.info("Freee receipt_id=%s でアップロード完了", receipt_id)
+    return receipt_id
+
+
 def _convert_expense_to_payment_body(body: dict[str, Any]) -> dict[str, Any]:
     """expense_applications 形式のボディを payment_requests 形式に変換する。"""
     result: dict[str, Any] = {

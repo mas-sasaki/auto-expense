@@ -125,8 +125,12 @@ Freee が自動選択する (Freee公式ドキュメント参照)。
 
 - **最上位フィールド**:
   - `company_id` (必須, integer): 事業所ID
-  - `title` (必須, string 250文字以内): 申請タイトル。領収書の支払先/内容から
-    自動生成 (例: 「帝国ホテル 宿泊費」)。ユーザーに聞かず抽出データから作る。
+  - `title` (必須, string 250文字以内): **必ず「YYYY年MM月DD日_ ○○申請」形式**
+    にすること (例: 「2026年04月01日_ 旅費交通費申請」「2026年04月15日_ 会議費申請」)。
+    - 日付部分は `transaction_date` を全角ゼロ埋めで整形
+    - `_` の後は経費科目マッピングから決めた申請区分名 + 「申請」
+      (旅費交通費/宿泊費/会議費/消耗品費/通信費/その他経費 等)
+    - 支払先名や領収書番号は含めない
   - `draft` (必須, boolean): **常に `true`**
   - `issue_date` (任意, YYYY-MM-DD): 申請日。省略時は当日。
   - `section_id` (任意, integer): 部門ID (申請全体)
@@ -136,6 +140,9 @@ Freee が自動選択する (Freee公式ドキュメント参照)。
 
 - **`purchase_lines[]` の中**:
   - `transaction_date` (必須, YYYY-MM-DD): 発生日 = 領収書日付
+  - `receipt_id` (推奨, integer): メッセージで渡された `receipt_id` を必ず設定する
+    (Freee ファイルボックスにアップロード済みの領収書 ID。設定すると経費申請画面で
+    領収書が添付された状態になる)
 
 - **`purchase_lines[].expense_application_lines[]` の中**:
   - `description` (必須, string 250文字以内): 内容
@@ -145,15 +152,16 @@ Freee が自動選択する (Freee公式ドキュメント参照)。
 ```json
 {
   "company_id": 12345,
-  "title": "帝国ホテル 宿泊費",
+  "title": "2026年04月01日_ 宿泊費申請",
   "draft": true,
-  "issue_date": "2026-07-08",
+  "issue_date": "2026-04-01",
   "section_id": 101,
   "purchase_lines": [
     {
-      "transaction_date": "2026-07-08",
+      "transaction_date": "2026-04-01",
+      "receipt_id": 606,
       "expense_application_lines": [
-        {"description": "宿泊費", "amount": 25000}
+        {"description": "帝国ホテル 宿泊費", "amount": 25000}
       ]
     }
   ]
