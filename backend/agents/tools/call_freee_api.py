@@ -133,6 +133,11 @@ async def call_freee_api(
     access_token = await _get_access_token(user_id)
     company_id = await _get_company_id(access_token, user_id)
 
+    # LLM がしばしば "line_" を落とす誤り (404) を吸収する
+    if path.endswith("/expense_application_templates"):
+        _logger.info("Correcting path: %s -> line_templates", path)
+        path = path.replace("/expense_application_templates", "/expense_application_line_templates")
+
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json",

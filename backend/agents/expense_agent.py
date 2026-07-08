@@ -76,7 +76,10 @@ _AGENT_INSTRUCTION = """
   `/api/1/items`（品目）、`/api/1/segment_tags`（セグメント）、
   `/api/1/account_items`（勘定科目マスタ - 経費申請では直接使わない）
 - **マスタ取得 (経費科目・部門) は select 型で表示すること**:
-  - **経費科目 (優先): `GET /api/1/expense_application_line_templates`** →
+  - **経費科目 (優先)**: エンドポイントは正確に
+    **`/api/1/expense_application_line_templates`** (`expense_application_line_templates`
+    と綴る。`line_` を絶対に省略しないこと。`expense_application_templates` は
+    存在しない誤りで 404 になる)。
     レスポンスの `expense_application_line_templates[]` の各要素 `id` と `name` を
     options として使う。label には `name` (経費科目名) を使い、参考として
     `account_item_name` (勘定科目名) を括弧付きで併記してもよい。
