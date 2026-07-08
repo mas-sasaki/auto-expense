@@ -174,6 +174,15 @@ async def call_freee_api(
     else:
         json_body.setdefault("company_id", company_id)
 
+    # POST /api/1/expense_applications で LLM が approval_flow_route_id を
+    # つけて 400 になるのを防ぐ。下書きなら不要、指定しても大抵無効なID。
+    if method.upper() == "POST" and path.endswith("/expense_applications"):
+        removed = json_body.pop("approval_flow_route_id", None)
+        if removed is not None:
+            _logger.info("approval_flow_route_id=%s を除去", removed)
+        # 下書きで登録することを強制
+        json_body.setdefault("draft", True)
+
     async with httpx.AsyncClient(timeout=30.0) as http:
         url = f"{_FREEE_BASE_URL}{path}"
         if method.upper() == "GET":
