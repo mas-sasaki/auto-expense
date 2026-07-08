@@ -1,3 +1,5 @@
+import re
+
 from google import genai
 from google.cloud import storage
 from google.genai import types
@@ -6,6 +8,8 @@ from config import settings
 
 _storage_client: storage.Client | None = None
 _genai_client: genai.Client | None = None
+
+_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
 def _get_storage() -> storage.Client:
@@ -41,7 +45,15 @@ def read_config_file(file_name: str) -> str:
         ファイルの内容（テキスト）。
     """
     if not settings.config_bucket_name:
-        raise RuntimeError("CONFIG_BUCKET_NAME 環境変数が設定されていません。")
+        return "[エラー] CONFIG_BUCKET_NAME 環境変数が設定されていません。"
+
+    # UUID を渡すのは job_id との混同ミス。エージェントに気づかせて再試行してもらう
+    if _UUID_RE.match(file_name):
+        return (
+            f"[エラー] '{file_name}' はUUID形式で、設定ファイル名ではありません。"
+            " list_config_files() で正しいファイル名一覧を取得し、"
+            " 'company-rules.md' などのファイル名で再度呼び出してください。"
+        )
 
     try:
         client = _get_storage()
@@ -64,4 +76,8 @@ def read_config_file(file_name: str) -> str:
             return blob.download_as_text(encoding="utf-8")
 
     except Exception as e:
-        raise RuntimeError(f"設定ファイルの読み込みに失敗しました: {file_name}") from e
+        # エージェントが recovery できるよう文字列で返す
+        return (
+            f"[エラー] 設定ファイル '{file_name}' の読み込みに失敗しました: {e}. "
+            " list_config_files() で正しいファイル名を確認してください。"
+        )

@@ -35,8 +35,12 @@ _AGENT_INSTRUCTION = """
 
 2. **社内規約の確認**: `list_config_files()` → 関連ファイルを
    `read_config_file(file_name)` で1回だけ読み込む。同じファイルを
-   繰り返し読まないこと。URLで提供されているリファレンスは、
-   仕様が明確に必要な場合のみ `fetch_web_content(url)` を1回だけ使う。
+   繰り返し読まないこと。
+   - **`read_config_file` には UUID 形式 (job_id) を渡さないこと**。
+     必ず `list_config_files()` で得られた実在のファイル名 (例: `company-rules.md`)
+     を渡す。UUID を渡すと `[エラー]` 文字列が返る。
+   URLで提供されているリファレンスは、仕様が明確に必要な場合のみ
+   `fetch_web_content(url)` を1回だけ使う。
 
 3. **Freee API仕様の確認**: 経費申請のリクエスト構造は本指示書に
    詳細記載済みなので、`fetch_freee_spec` は **原則呼ばないこと**。
