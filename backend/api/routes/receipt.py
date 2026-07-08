@@ -1,8 +1,10 @@
+import json
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 
 from agents.expense_agent import analyze_receipt_with_gemini, run_expense_agent
+from agents.tools.call_freee_api import prefetch_masters
 from models.expense import (
     AnalyzeReceiptResponse,
     SubmitExpenseRequest,
@@ -39,13 +41,39 @@ async def analyze_receipt(
 
 async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> None:
     try:
-        extracted = await analyze_receipt_with_gemini(image_bytes, mime_type)
+        # Gemini解析とマスタ取得を並列実行
+        import asyncio
+
+        extracted, masters = await asyncio.gather(
+            analyze_receipt_with_gemini(image_bytes, mime_type),
+            prefetch_masters(),
+        )
+
+        sections_options = [
+            {"value": str(s["id"]), "label": s["name"]}
+            for s in masters.get("sections", [])
+            if s.get("available", True)
+        ]
+        templates_options = [
+            {"value": str(t["id"]), "label": t["name"]}
+            for t in masters.get("expense_application_line_templates", [])
+        ]
 
         message = f"""
         領収書から以下の情報が抽出されました。経費申請として処理してください。
 
         抽出データ:
         {extracted}
+
+        ## 事前取得済みマスタ (これらを使うこと、追加のGET呼び出し不要)
+
+        部門 (section options):
+        {json.dumps(sections_options, ensure_ascii=False)}
+
+        経費科目 (expense_application_line_template options):
+        {json.dumps(templates_options, ensure_ascii=False)}
+
+        company_id: {masters.get("company_id")}
         """
 
         result = await run_expense_agent(message, session_id=job_id)

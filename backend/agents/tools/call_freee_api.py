@@ -135,6 +135,44 @@ async def _get_company_id(access_token: str, user_id: str) -> int:
     return company_id
 
 
+async def prefetch_masters(user_id: str = "default") -> dict[str, Any]:
+    """経費申請でよく使うマスタ (sections, expense_application_line_templates) を
+    並列で事前取得する。エージェントに渡すことで API 呼び出しループを短縮する。
+    """
+    import asyncio
+
+    access_token = await _get_access_token(user_id)
+    company_id = await _get_company_id(access_token, user_id)
+
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    async def _get(path: str) -> dict[str, Any]:
+        async with httpx.AsyncClient(timeout=30.0) as http:
+            r = await http.get(
+                f"{_FREEE_BASE_URL}{path}",
+                headers=headers,
+                params={"company_id": company_id},
+            )
+            if r.status_code == 200:
+                return r.json()
+            return {"error": r.status_code, "body": r.text[:300]}
+
+    sections_data, templates_data = await asyncio.gather(
+        _get("/api/1/sections"),
+        _get("/api/1/expense_application_line_templates"),
+    )
+
+    return {
+        "company_id": company_id,
+        "sections": sections_data.get("sections", []) if "error" not in sections_data else [],
+        "expense_application_line_templates": templates_data.get(
+            "expense_application_line_templates", []
+        )
+        if "error" not in templates_data
+        else [],
+    }
+
+
 async def call_freee_api(
     method: str,
     path: str,

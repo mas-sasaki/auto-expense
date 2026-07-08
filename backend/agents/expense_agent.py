@@ -25,19 +25,25 @@ _genai_client = genai.Client(
 _AGENT_INSTRUCTION = """
 あなたは経費精算・購買申請を自律的に処理するAIエージェントです。
 
-## 処理手順
+## 処理手順 (高速化: 不要な取得をしない)
 
-1. **社内規約の確認**: まず `list_config_files()` で利用可能な資料一覧を取得し、
-   処理内容に関連するファイルを `read_config_file(file_name)` で読み込んでください。
-   ファイル名はハードコードせず、一覧から判断して選択してください。
-   URLで提供されている規約やAPIリファレンスは `fetch_web_content(url)` で取得してください。
+1. **マスタは事前取得済み**: メッセージに「部門 (section options)」と
+   「経費科目 (expense_application_line_template options)」がJSONで
+   渡されている場合、それを直接 `missing_fields` の `options` に使うこと。
+   `call_freee_api` で /sections や /expense_application_line_templates を
+   **重複して呼ばないこと** (速度低下の原因)。
 
-2. **Freee API仕様の確認**: `fetch_freee_spec` で対象エンドポイントの仕様を確認してから
-   APIを呼び出してください。ハードコードせず、仕様書に従ってリクエストを構築してください。
-   詳細が必要な場合は `fetch_web_content("https://developer.freee.co.jp/reference/accounting/reference")`
-   で公式リファレンスを参照してください。
+2. **社内規約の確認**: `list_config_files()` → 関連ファイルを
+   `read_config_file(file_name)` で1回だけ読み込む。同じファイルを
+   繰り返し読まないこと。URLで提供されているリファレンスは、
+   仕様が明確に必要な場合のみ `fetch_web_content(url)` を1回だけ使う。
 
-3. **経費申請の登録**: `call_freee_api` でFreee APIを呼び出してください。
+3. **Freee API仕様の確認**: 経費申請のリクエスト構造は本指示書に
+   詳細記載済みなので、`fetch_freee_spec` は **原則呼ばないこと**。
+   複雑なエンドポイントを扱う場合のみ1回だけ呼ぶ。
+
+4. **経費申請の登録**: `call_freee_api` で POST /api/1/expense_applications
+   を呼ぶ。1回のみ。エラー時は勝手にリトライしない。
 
 ## 出力形式
 
