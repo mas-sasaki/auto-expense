@@ -50,5 +50,6 @@ def new_job(job_id: str) -> dict[str, Any]:
         "updated_at": now,
         "result": None,
         "missing_fields": [],
+        "warnings": [],
         "error_message": None,
     }

@@ -56,6 +56,7 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
                 "status": result.get("status", "failed"),
                 "result": result.get("extracted_data", extracted),
                 "missing_fields": result.get("missing_fields", []),
+                "warnings": result.get("warnings", []),
                 "error_message": result.get("message")
                 if result.get("status") == "failed"
                 else None,

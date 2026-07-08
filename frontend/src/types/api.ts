@@ -25,6 +25,7 @@ export type JobStatusResponse = {
   updated_at: string
   result: Record<string, unknown> | null
   missing_fields: MissingField[]
+  warnings: string[]
   error_message: string | null
 }
 

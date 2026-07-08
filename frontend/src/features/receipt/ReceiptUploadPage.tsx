@@ -203,6 +203,17 @@ export function ReceiptUploadPage() {
               </div>
             )}
 
+            {jobData && jobData.warnings && jobData.warnings.length > 0 && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3">
+                <p className="mb-1 text-sm font-medium text-amber-800">警告</p>
+                <ul className="list-disc space-y-1 pl-5 text-sm text-amber-700">
+                  {jobData.warnings.map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {jobData?.status === 'ready' && jobData.result && !submitResult && (
               <div className="space-y-3">
                 <h2 className="text-sm font-semibold text-gray-900">抽出結果</h2>

@@ -68,6 +68,7 @@ async def _process_transportation(job_id: str, req: TransportationRequest) -> No
                     "freee_result": result,
                 },
                 "missing_fields": result.get("missing_fields", []),
+                "warnings": result.get("warnings", []),
                 "error_message": result.get("message")
                 if result.get("status") == "failed"
                 else None,
