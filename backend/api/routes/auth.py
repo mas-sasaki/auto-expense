@@ -171,6 +171,26 @@ async def freee_debug() -> dict:
                 "status": r4.status_code,
                 "body": r4.text[:1000],
             }
+            # /api/1/approval_flow_routes
+            r5 = await http.get(
+                "https://api.freee.co.jp/api/1/approval_flow_routes",
+                headers=headers,
+                params={"company_id": company_id, "request_form_id": 1},
+            )
+            results["approval_flow_routes"] = {
+                "status": r5.status_code,
+                "body": r5.text[:1500],
+            }
+            # /api/1/approval_requests/forms
+            r6 = await http.get(
+                "https://api.freee.co.jp/api/1/approval_requests/forms",
+                headers=headers,
+                params={"company_id": company_id},
+            )
+            results["approval_requests_forms"] = {
+                "status": r6.status_code,
+                "body": r6.text[:1500],
+            }
 
     return {
         "token_saved_at": saved_at,
