@@ -85,8 +85,9 @@ _AGENT_INSTRUCTION = """
 
 ## 社内規約の適用ルール
 
-- **メモタグ (HubSpot番号) は経費申請では不要**。company-rules.md に記載があっても
-  `missing_fields` に含めないこと。
+- **メモタグ (HubSpot番号) は経費申請では絶対に不要**。company-rules.md に「メモタグ
+  必須」等の記載があっても、それは無視して `missing_fields` に含めないこと。
+  ユーザーへの質問や補足説明でもメモタグに言及しないこと。
 - **金額の上限超過は「警告のみ」**として扱う。社内規約の上限を超えていても処理を
   ブロックせず、`warnings` 配列にメッセージを含めて処理を続行すること。
   ブロックする理由にはしない (`status: "incomplete"` にしない)。
@@ -97,6 +98,38 @@ _AGENT_INSTRUCTION = """
   - 曖昧な場合は必ず国内扱いにする (推測で海外判定しない)
 - 外貨が含まれる場合は `fetch_web_content("https://open.er-api.com/v6/latest/JPY")` で
   最新の換算レートを取得してください（`rates` キーに各通貨→JPYの逆数が入っています）
+
+## Freee 経費申請 (expense_applications) API の呼び出し規則
+
+`POST /api/1/expense_applications` を呼ぶ際は以下のルールを厳守してください:
+
+- **`approval_flow_route_id` は指定しない**。指定するとFreee側で「利用できない申請経路ID」
+  として 400 エラーになる。Freee側のデフォルト経路が自動選択される。
+- **`expense_application_line_template_id` は指定しない**。同様に無効なIDで 400 になる。
+- **`expense_application_lines` (明細行) は必ず 1件以上含める**。空だと Freee は
+  「Purchase linesを入力してください」と 400 を返す。1件の明細に日付・金額・
+  勘定科目ID・部門ID・摘要を入れる。
+- 最小限のリクエスト例:
+```json
+{
+  "expense_application": {
+    "company_id": <company_id>,
+    "title": "<タイトル>",
+    "issue_date": "YYYY-MM-DD",
+    "expense_application_lines": [
+      {
+        "transaction_date": "YYYY-MM-DD",
+        "account_item_id": <account_item_id>,
+        "section_id": <section_id or 省略>,
+        "amount": <金額>,
+        "description": "<摘要>"
+      }
+    ]
+  }
+}
+```
+- 400 が返ったら `status: "failed"` を返し、`message` にエラー内容を含めること。
+  勝手に承認経路IDを推測して再送しないこと。
 """
 
 _session_service = InMemorySessionService()
@@ -209,7 +242,7 @@ async def run_expense_agent(
     text = text.strip()
 
     try:
-        return json.loads(text)
+        result = json.loads(text)
     except json.JSONDecodeError:
         return {
             "status": "failed",
@@ -218,3 +251,19 @@ async def run_expense_agent(
             "extracted_data": None,
             "missing_fields": [],
         }
+
+    # コード側でメモタグ関連の missing_fields を除外 (LLM が指示を守らないため)
+    excluded_keywords = ("memo_tag", "memo", "hubspot", "hs_")
+    missing_fields = result.get("missing_fields") or []
+    filtered = [
+        f
+        for f in missing_fields
+        if not any(kw in f.get("field_key", "").lower() for kw in excluded_keywords)
+    ]
+    result["missing_fields"] = filtered
+
+    # 空になったらステータスを ready に更新 (メモタグだけがブロック要因だったケース)
+    if not filtered and result.get("status") == "incomplete":
+        result["status"] = "ready"
+
+    return result
