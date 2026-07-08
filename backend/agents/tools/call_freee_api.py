@@ -168,9 +168,40 @@ async def _get_expense_approval_route_id(
 
     if not routes:
         _logger.warning(
-            "ExpenseApplication をサポートする申請経路が見つかりません。"
-            "Freee経費申請の設定画面で申請経路を作成してください。"
+            "ExpenseApplication 専用の申請経路が見つかりません。"
+            "汎用ルートから利用可能なものを探します。"
         )
+        # フォールバック: usage 未指定で全ルートを取得
+        async with httpx.AsyncClient(timeout=30.0) as http:
+            r2 = await http.get(
+                f"{_FREEE_BASE_URL}/api/1/approval_flow_routes",
+                headers=headers,
+                params={"company_id": company_id},
+            )
+        if r2.status_code == 200:
+            all_routes = r2.json().get("approval_flow_routes", [])
+            _logger.warning(
+                "汎用ルート %d件: %s",
+                len(all_routes),
+                [
+                    {"id": ro.get("id"), "name": ro.get("name"), "usages": ro.get("usages")}
+                    for ro in all_routes
+                ],
+            )
+            if all_routes:
+                # "指定なし" 系を優先
+                for route in all_routes:
+                    if route.get("definition_system"):
+                        _expense_route_cache[user_id] = route["id"]
+                        _logger.warning(
+                            "システム定義ルートをフォールバック: id=%s name=%s",
+                            route["id"],
+                            route.get("name"),
+                        )
+                        return route["id"]
+                first = all_routes[0]
+                _expense_route_cache[user_id] = first["id"]
+                return first["id"]
         _expense_route_cache[user_id] = None
         return None
 
