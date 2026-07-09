@@ -86,22 +86,19 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
         )
         _logger.warning("領収書アップロード結果 job_id=%s receipt_id=%s", job_id, receipt_id)
 
-        # アップロード失敗時は経費申請作成に進まない
+        # アップロード失敗時は警告を出して経費申請作成には進む
+        # (Freee アプリのファイルボックス書き込み権限問題のため、
+        # 経費申請本体だけでも登録できるようにする)
+        upload_warning: str | None = None
         if receipt_id is None:
-            await update_job(
-                job_id,
-                {
-                    "status": "failed",
-                    "error_message": (
-                        "Freee ファイルボックスへの証憑登録に失敗しました。"
-                        " アプリの「ファイルボックス」書き込み権限を確認してください。"
-                    ),
-                },
+            upload_warning = (
+                "Freeeファイルボックスへの証憑登録に失敗しました "
+                "(アプリ権限の問題)。経費申請は証憑なしで作成します。"
             )
-            return
-
-        # receipt_id をジョブに保存 (submit-expense で参照できるように)
-        await update_job(job_id, {"freee_receipt_id": receipt_id})
+            _logger.warning(upload_warning)
+        else:
+            # receipt_id をジョブに保存 (submit-expense で参照できるように)
+            await update_job(job_id, {"freee_receipt_id": receipt_id})
 
         message = f"""
         領収書から以下の情報が抽出されました。経費申請として処理してください。
@@ -127,13 +124,18 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
 
         result = await run_expense_agent(message, session_id=job_id)
 
+        # upload_warning があれば warnings 先頭に追加
+        agent_warnings = result.get("warnings", []) or []
+        if upload_warning:
+            agent_warnings = [upload_warning, *agent_warnings]
+
         await update_job(
             job_id,
             {
                 "status": result.get("status", "failed"),
                 "result": result.get("extracted_data", extracted),
                 "missing_fields": result.get("missing_fields", []),
-                "warnings": result.get("warnings", []),
+                "warnings": agent_warnings,
                 "error_message": result.get("message")
                 if result.get("status") == "failed"
                 else None,
