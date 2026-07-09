@@ -68,8 +68,7 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
             for t in masters.get("expense_application_line_templates", [])
         ]
 
-        # 抽出データを使って Freee ファイルボックスに領収書をアップロード
-        # 経費申請作成時に receipt_id を紐付けるため
+        # ステップ1: 証憑ファイルを Freee ファイルボックスに登録 (必須)
         ext_map = {
             "image/jpeg": "jpg",
             "image/png": "png",
@@ -87,9 +86,22 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
         )
         _logger.warning("領収書アップロード結果 job_id=%s receipt_id=%s", job_id, receipt_id)
 
+        # アップロード失敗時は経費申請作成に進まない
+        if receipt_id is None:
+            await update_job(
+                job_id,
+                {
+                    "status": "failed",
+                    "error_message": (
+                        "Freee ファイルボックスへの証憑登録に失敗しました。"
+                        " アプリの「ファイルボックス」書き込み権限を確認してください。"
+                    ),
+                },
+            )
+            return
+
         # receipt_id をジョブに保存 (submit-expense で参照できるように)
-        if receipt_id is not None:
-            await update_job(job_id, {"freee_receipt_id": receipt_id})
+        await update_job(job_id, {"freee_receipt_id": receipt_id})
 
         message = f"""
         領収書から以下の情報が抽出されました。経費申請として処理してください。
