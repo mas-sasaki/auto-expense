@@ -1,10 +1,12 @@
 import json
+import logging
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 
 from agents.expense_agent import analyze_receipt_with_gemini, run_expense_agent
 from agents.tools.call_freee_api import (
+    attach_receipt_to_expense_application,
     current_receipt_id,
     get_expense_application,
     prefetch_masters,
@@ -16,6 +18,8 @@ from models.expense import (
     SubmitExpenseResponse,
 )
 from services.job_service import new_job, save_job, update_job
+
+_logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["receipt"])
 
@@ -81,6 +85,7 @@ async def _process_receipt(job_id: str, image_bytes: bytes, mime_type: str) -> N
             issue_date=extracted.get("date") if isinstance(extracted, dict) else None,
             amount=extracted.get("amount") if isinstance(extracted, dict) else None,
         )
+        _logger.warning("領収書アップロード結果 job_id=%s receipt_id=%s", job_id, receipt_id)
 
         # receipt_id をジョブに保存 (submit-expense で参照できるように)
         if receipt_id is not None:
@@ -175,6 +180,24 @@ async def submit_expense(req: SubmitExpenseRequest) -> SubmitExpenseResponse:
                 freee_details = await get_expense_application(freee_id)
             except Exception:
                 freee_details = None
+
+            # 領収書が紐付いていなかったら PUT で attach を試みる
+            if isinstance(receipt_id, int) and freee_details:
+                pls = freee_details.get("purchase_lines") or []
+                already_attached = any(pl.get("receipt_id") for pl in pls)
+                if not already_attached:
+                    _logger.warning(
+                        "receipt_id 未添付を検出。PUT で attach を試みます freee_id=%s receipt=%s",
+                        freee_id,
+                        receipt_id,
+                    )
+                    ok = await attach_receipt_to_expense_application(freee_id, receipt_id)
+                    if ok:
+                        # 詳細を再取得
+                        try:
+                            freee_details = await get_expense_application(freee_id)
+                        except Exception as ex:
+                            _logger.warning("PUT 後の詳細再取得失敗: %s", ex)
 
         return SubmitExpenseResponse(
             success=True,

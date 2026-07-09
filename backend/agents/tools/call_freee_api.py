@@ -161,6 +161,85 @@ async def get_expense_application(
     return r.json().get("expense_application")
 
 
+async def attach_receipt_to_expense_application(
+    application_id: int | str,
+    receipt_id: int,
+    user_id: str = "default",
+) -> bool:
+    """既存の経費申請の purchase_lines[0] に receipt_id を PUT で紐付ける。
+    既存明細を保持したまま receipt_id を追加する。
+    """
+    access_token = await _get_access_token(user_id)
+    company_id = await _get_company_id(access_token, user_id)
+
+    # 1. 現在の詳細を取得
+    current = await get_expense_application(application_id, user_id)
+    if current is None:
+        _logger.warning("attach_receipt: 経費申請 %s の取得に失敗", application_id)
+        return False
+
+    # 2. purchase_lines を PUT 形式で構築 (id を保持して更新扱いにする)
+    purchase_lines_put: list[dict[str, Any]] = []
+    for i, pl in enumerate(current.get("purchase_lines", []) or []):
+        pl_put: dict[str, Any] = {
+            "id": pl.get("id"),
+            "transaction_date": pl.get("transaction_date"),
+        }
+        # 最初の行に receipt_id を紐付け (既存があればそのまま)
+        if i == 0:
+            pl_put["receipt_id"] = pl.get("receipt_id") or receipt_id
+        elif pl.get("receipt_id"):
+            pl_put["receipt_id"] = pl["receipt_id"]
+        # expense_application_lines も id 付きで保持
+        eal_put: list[dict[str, Any]] = []
+        for eal in pl.get("expense_application_lines", []) or []:
+            eal_put.append(
+                {
+                    k: v
+                    for k, v in {
+                        "id": eal.get("id"),
+                        "description": eal.get("description"),
+                        "amount": eal.get("amount"),
+                        "expense_application_line_template_id": eal.get(
+                            "expense_application_line_template_id"
+                        ),
+                    }.items()
+                    if v is not None
+                }
+            )
+        if eal_put:
+            pl_put["expense_application_lines"] = eal_put
+        purchase_lines_put.append(pl_put)
+
+    body: dict[str, Any] = {
+        "company_id": company_id,
+        "title": current.get("title"),
+        "purchase_lines": purchase_lines_put,
+    }
+    if current.get("issue_date"):
+        body["issue_date"] = current["issue_date"]
+    if current.get("section_id"):
+        body["section_id"] = current["section_id"]
+
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=30.0) as http:
+        r = await http.put(
+            f"{_FREEE_BASE_URL}/api/1/expense_applications/{application_id}",
+            headers=headers,
+            json=body,
+        )
+    if r.status_code not in (200, 201):
+        _logger.warning("attach_receipt PUT 失敗: %d %s", r.status_code, r.text[:300])
+        return False
+    _logger.warning(
+        "attach_receipt: %s に receipt_id=%s を紐付けました", application_id, receipt_id
+    )
+    return True
+
+
 async def download_receipt_image(
     receipt_id: int | str, user_id: str = "default"
 ) -> tuple[bytes, str] | None:
