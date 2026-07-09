@@ -59,6 +59,7 @@ async def freee_auth_callback(code: str, state: str) -> RedirectResponse:
                 "refresh_token": token_data.get("refresh_token"),
                 "expires_in": token_data.get("expires_in"),
                 "token_type": token_data.get("token_type"),
+                "scope": token_data.get("scope"),
                 "saved_at": datetime.now(UTC).isoformat(),
             }
         )
@@ -117,6 +118,7 @@ async def freee_debug() -> dict:
     data = doc.to_dict() or {}
     saved_at = data.get("saved_at")
     expires_in = data.get("expires_in")
+    scope = data.get("scope")
 
     try:
         token = await _get_access_token("default")
@@ -205,6 +207,7 @@ async def freee_debug() -> dict:
     return {
         "token_saved_at": saved_at,
         "token_expires_in": expires_in,
+        "token_scope": scope,
         "selected_company_id": company_id,
         "companies_count": len(companies),
         "results": results,
