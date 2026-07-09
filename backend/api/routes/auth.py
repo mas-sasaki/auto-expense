@@ -92,6 +92,14 @@ async def freee_set_token(req: TokenRequest) -> dict[str, str]:
     return {"status": "ok"}
 
 
+@router.post("/freee/revoke")
+async def freee_revoke_token() -> dict[str, str]:
+    """保存済みトークンを削除する (デバッグ用)。次回リクエスト時に再認可が必要になる。"""
+    db = _get_db()
+    await db.collection("freee_tokens").document("default").delete()
+    return {"status": "revoked"}
+
+
 @router.get("/freee/status")
 async def freee_auth_status() -> dict[str, bool]:
     if settings.demo_mode:
