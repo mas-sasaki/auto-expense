@@ -14,6 +14,10 @@ async def get_job_status(job_id: str) -> JobStatus:
     if data is None:
         raise HTTPException(status_code=404, detail=f"ジョブが見つかりません: {job_id}")
 
+    freee_expense_id = data.get("freee_expense_id")
+    if freee_expense_id is not None and not isinstance(freee_expense_id, str):
+        freee_expense_id = str(freee_expense_id)
+
     return JobStatus(
         job_id=data["job_id"],
         status=data["status"],
@@ -21,5 +25,9 @@ async def get_job_status(job_id: str) -> JobStatus:
         updated_at=datetime.fromisoformat(data["updated_at"]),
         result=data.get("result"),
         missing_fields=data.get("missing_fields", []),
+        warnings=data.get("warnings", []),
         error_message=data.get("error_message"),
+        freee_expense_id=freee_expense_id,
+        freee_url=data.get("freee_url"),
+        freee_details=data.get("freee_details"),
     )

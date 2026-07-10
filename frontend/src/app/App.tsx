@@ -1,18 +1,19 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Providers } from './providers'
+import { AuthGuard } from '../components/AuthGuard'
 import { HomePage } from '../pages/HomePage'
 import { ReceiptUploadPage } from '../features/receipt/ReceiptUploadPage'
-import { TransportationPage } from '../features/transportation/TransportationPage'
 
 export function App() {
   return (
     <Providers>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/receipt" element={<ReceiptUploadPage />} />
-          <Route path="/transportation" element={<TransportationPage />} />
-        </Routes>
+        <AuthGuard>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/receipt" element={<ReceiptUploadPage />} />
+          </Routes>
+        </AuthGuard>
       </BrowserRouter>
     </Providers>
   )

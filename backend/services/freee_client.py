@@ -75,14 +75,16 @@ def get_oauth_authorization_url(redirect_uri: str, state: str) -> str:
     # scope パラメータは指定しない。Freee 開発者コンソールで登録した
     # アプリの権限が自動的に適用される (指定するとむしろ read-only に
     # 制限される事象があった)。
-    # prompt=consent: 既存の同意履歴を無視して最新の権限で同意画面を再表示
+    # prompt=select_company: Freee 公式の Webアプリ認証用URL で指定されている値。
+    # 認可時に事業所選択画面を表示し、選択した事業所がアプリの利用事業所として
+    # 登録される。下書きアプリ (利用事業所=0) でも認可可能になる。
     return (
         f"https://accounts.secure.freee.co.jp/public_api/authorize"
         f"?client_id={settings.freee_client_id}"
         f"&redirect_uri={redirect_uri}"
         f"&response_type=code"
         f"&state={state}"
-        f"&prompt=consent"
+        f"&prompt=select_company"
     )
 
 

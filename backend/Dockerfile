@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir uv
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --no-dev --frozen --no-install-project
 COPY backend/ .
+COPY docs/ ./docs
 COPY --from=frontend-builder /frontend/dist ./dist
 RUN uv sync --no-dev --frozen
 EXPOSE 8080

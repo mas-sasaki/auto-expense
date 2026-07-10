@@ -11,12 +11,8 @@ const features: FeatureCard[] = [
   {
     to: '/receipt',
     title: '領収書登録',
-    description: '領収書画像をアップロードするだけでAIが自動解析し、Freeeに経費を登録します。',
-  },
-  {
-    to: '/transportation',
-    title: '交通費登録',
-    description: '出発駅と到着駅を入力すると、経路検索から運賃を自動取得してFreeeに登録します。',
+    description:
+      '領収書画像を1枚〜複数枚アップロードするだけで、AIが経費科目・日当を自動判定して1つの経費申請にまとめてFreeeに登録します。',
   },
 ]
 
@@ -187,7 +183,7 @@ export function HomePage() {
             <Link
               key={feature.to}
               to={feature.to}
-              className="group rounded-xl border bg-white p-6 transition-shadow hover:shadow-md"
+              className="group rounded-xl border bg-white p-6 transition-shadow hover:shadow-md sm:col-span-2"
             >
               <h2 className="text-base font-semibold text-gray-900 group-hover:text-blue-600">
                 {feature.title}

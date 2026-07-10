@@ -4,12 +4,25 @@ import type {
   SubmitExpenseResponse,
 } from '../../types/api'
 
-export async function uploadReceipt(file: File): Promise<AnalyzeReceiptResponse> {
+/**
+ * 複数画像を1リクエストで送信。
+ * - jobId 未指定: 新規セッション (job_id が発行される)
+ * - jobId 指定: 既存セッションに追記
+ */
+export async function uploadReceipts(
+  files: File[],
+  jobId?: string,
+): Promise<AnalyzeReceiptResponse> {
   const form = new FormData()
-  form.append('file', file)
-  const res = await fetch('/api/analyze-receipt', { method: 'POST', body: form })
+  for (const file of files) {
+    form.append('files', file)
+  }
+  const url = jobId
+    ? `/api/analyze-receipt?job_id=${encodeURIComponent(jobId)}`
+    : '/api/analyze-receipt'
+  const res = await fetch(url, { method: 'POST', body: form })
   if (!res.ok) throw new Error(await res.text())
-  return res.json() as Promise<AnalyzeReceiptResponse>
+  return (await res.json()) as AnalyzeReceiptResponse
 }
 
 export async function submitExpense(
@@ -21,5 +34,5 @@ export async function submitExpense(
     body: JSON.stringify(payload),
   })
   if (!res.ok) throw new Error(await res.text())
-  return res.json() as Promise<SubmitExpenseResponse>
+  return (await res.json()) as SubmitExpenseResponse
 }

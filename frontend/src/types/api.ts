@@ -27,6 +27,10 @@ export type JobStatusResponse = {
   missing_fields: MissingField[]
   warnings: string[]
   error_message: string | null
+  // 経費申請登録後にセットされる (analyze-receipt のバックグラウンド処理で登録された場合)
+  freee_expense_id: string | null
+  freee_url: string | null
+  freee_details: Record<string, unknown> | null
 }
 
 export type SubmitExpenseRequest = {
@@ -40,17 +44,4 @@ export type SubmitExpenseResponse = {
   freee_url: string | null
   freee_details: Record<string, unknown> | null
   message: string
-}
-
-export type TransportationRequest = {
-  date: string
-  from_station: string
-  to_station: string
-  purpose: string
-  department: string
-}
-
-export type TransportationResponse = {
-  job_id: string
-  status: string
 }

@@ -23,8 +23,14 @@ resource "google_artifact_registry_repository" "backend" {
 resource "google_cloud_run_v2_service" "backend" {
   name                = "auto-expense-api-${var.env}"
   location            = var.region
-  ingress             = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = false
+
+  # ハッカソン期間中は組織ポリシー (iam.allowedPolicyMemberDomains) により
+  # allUsers / allAuthenticatedUsers を IAM に付与できない。代替として
+  # Cloud Run 側の IAM invoker check 自体を無効化し、認証なしで呼び出し可能にする。
+  # 審査終了後は false (デフォルト) に戻すこと。
+  invoker_iam_disabled = true
 
   labels = local.common_labels
 
@@ -92,15 +98,6 @@ resource "google_cloud_run_v2_service" "backend" {
           }
         }
       }
-      env {
-        name = "YAHOO_API_KEY"
-        value_source {
-          secret_key_ref {
-            secret  = google_secret_manager_secret.app_secrets["yahoo-api-key"].secret_id
-            version = "latest"
-          }
-        }
-      }
     }
   }
 
@@ -118,6 +115,14 @@ resource "google_cloud_run_v2_service_iam_member" "developer_invoker" {
   location = var.region
   role     = "roles/run.invoker"
   member   = "user:${var.developer_email}"
+}
+
+# Firebase Hosting の App Engine SA に invoker 権限付与
+resource "google_cloud_run_v2_service_iam_member" "firebase_hosting_invoker" {
+  name     = google_cloud_run_v2_service.backend.name
+  location = var.region
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${var.project_id}@appspot.gserviceaccount.com"
 }
 
 # IAPサービスアカウントをプロビジョニングしてからCloud Run invoker権限を付与

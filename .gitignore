@@ -35,3 +35,10 @@ infra/**/.terraform.lock.hcl
 # Terraform variable files with real values (use *.tfvars.local for env-specific values)
 infra/**/*.tfvars.local
 infra/**/terraform.tfvars
+
+# Firebase CLI キャッシュ (deploy 時に生成される)
+.firebase/
+
+# 生成物 (アーキ図の中間 SVG は git 管理してもよいが、PNG は再生成可能なので任意)
+# 本リポジトリでは PNG も残す方針にしてコメントアウト
+# docs/system-architecture.png

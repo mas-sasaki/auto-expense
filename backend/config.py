@@ -8,7 +8,6 @@ class Settings(BaseSettings):
     config_bucket_name: str
     freee_client_id: str = ""
     freee_client_secret: str = ""
-    yahoo_api_key: str = ""
     firebase_project_id: str = ""
     cors_origins: list[str] = ["http://localhost:5173"]
     demo_mode: bool = False

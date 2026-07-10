@@ -94,10 +94,36 @@ async def freee_set_token(req: TokenRequest) -> dict[str, str]:
 
 @router.post("/freee/revoke")
 async def freee_revoke_token() -> dict[str, str]:
-    """保存済みトークンを削除する (デバッグ用)。次回リクエスト時に再認可が必要になる。"""
+    """保存済みトークンを削除し、Freee 側の同意記録も失効させる。
+    アプリのスコープを追加した後は、これを呼ばないと Freee がキャッシュ済みの
+    古い同意記録を再利用してしまい、新しいスコープが付与されない。
+    """
+    import httpx
+
     db = _get_db()
+    doc = await db.collection("freee_tokens").document("default").get()
+
+    revoke_status = "no_token"
+    if doc.exists:
+        data = doc.to_dict() or {}
+        access_token = data.get("access_token")
+        if access_token:
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    r = await client.post(
+                        "https://accounts.secure.freee.co.jp/public_api/revoke",
+                        data={
+                            "client_id": settings.freee_client_id,
+                            "client_secret": settings.freee_client_secret,
+                            "token": access_token,
+                        },
+                    )
+                revoke_status = f"freee_revoke_{r.status_code}"
+            except Exception as e:
+                revoke_status = f"freee_revoke_error: {e}"
+
     await db.collection("freee_tokens").document("default").delete()
-    return {"status": "revoked"}
+    return {"status": "revoked", "freee_revoke": revoke_status}
 
 
 @router.get("/freee/status")

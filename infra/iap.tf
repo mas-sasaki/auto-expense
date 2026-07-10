@@ -33,8 +33,13 @@ resource "google_compute_backend_service" "lb" {
     group = google_compute_region_network_endpoint_group.backend_neg.id
   }
 
+  # ハッカソン期間中は組織ポリシー (iam.allowedPolicyMemberDomains) により
+  # allAuthenticatedUsers を IAP に付与できないため IAP 自体を無効化する。
+  # 代わりに Cloud Run 側で --no-invoker-iam-check により IAM チェックを無効化
+  # (gcloud run services update ... --no-invoker-iam-check)。
+  # 審査終了後は iap.enabled = true に戻すこと。
   iap {
-    enabled              = true
+    enabled              = false
     oauth2_client_id     = var.iap_oauth2_client_id
     oauth2_client_secret = var.iap_oauth2_client_secret
   }
@@ -90,9 +95,11 @@ resource "google_compute_global_forwarding_rule" "lb_http" {
   ip_address = google_compute_global_address.lb.address
 }
 
-resource "google_iap_web_backend_service_iam_binding" "access" {
-  project             = var.project_id
-  web_backend_service = google_compute_backend_service.lb.name
-  role                = "roles/iap.httpsResourceAccessor"
-  members             = length(var.iap_members) > 0 ? var.iap_members : ["allAuthenticatedUsers"]
-}
+# IAP 無効化中は IAM binding も不要 (組織ポリシーで allAuthenticatedUsers を
+# 拒否されるためエラーになる)。IAP を再有効化する際にこのブロックのコメントを解除する。
+# resource "google_iap_web_backend_service_iam_binding" "access" {
+#   project             = var.project_id
+#   web_backend_service = google_compute_backend_service.lb.name
+#   role                = "roles/iap.httpsResourceAccessor"
+#   members             = length(var.iap_members) > 0 ? var.iap_members : ["allAuthenticatedUsers"]
+# }

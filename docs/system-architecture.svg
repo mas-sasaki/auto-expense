@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 495" font-family="Helvetica, Arial, 'Hiragino Sans', 'Noto Sans JP', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5f6368"/>
+    </marker>
+    <marker id="arrow2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#a142f4"/>
+    </marker>
+    <marker id="arrow3" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d93025"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.5"/>
+      <feOffset dx="1" dy="1" result="offsetblur"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.2"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="880" height="495" fill="#f7f8fa"/>
+
+  <!-- Title -->
+  <text x="440" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#202124">auto-expense — 自律型経費精算AIエージェント システム構成</text>
+
+  <!-- User (left) -->
+  <g filter="url(#shadow)">
+    <rect x="20" y="180" width="120" height="90" rx="10" fill="#e8f0fe" stroke="#4285f4" stroke-width="2"/>
+    <text x="80" y="215" text-anchor="middle" font-size="13" font-weight="600" fill="#1a73e8">ユーザー</text>
+    <text x="80" y="235" text-anchor="middle" font-size="11" fill="#3c4043">ブラウザ</text>
+    <text x="80" y="252" text-anchor="middle" font-size="10" fill="#5f6368">(領収書アップロード)</text>
+  </g>
+
+  <!-- Google Cloud outer box -->
+  <g>
+    <rect x="170" y="60" width="510" height="405" rx="14" fill="#ffffff" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="425" y="82" text-anchor="middle" font-size="12" font-weight="600" fill="#5f6368">Google Cloud (auto-expense-501305)</text>
+  </g>
+
+  <!-- Cloud Run box -->
+  <g filter="url(#shadow)">
+    <rect x="190" y="100" width="300" height="200" rx="10" fill="#fef7e0" stroke="#f9ab00" stroke-width="2"/>
+    <text x="340" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#e37400">Cloud Run</text>
+    <text x="340" y="138" text-anchor="middle" font-size="10" fill="#5f6368">auto-expense-api-prod</text>
+
+    <!-- Frontend -->
+    <rect x="205" y="152" width="130" height="60" rx="6" fill="#ffffff" stroke="#4285f4" stroke-width="1.5"/>
+    <text x="270" y="172" text-anchor="middle" font-size="12" font-weight="600" fill="#1a73e8">Frontend</text>
+    <text x="270" y="188" text-anchor="middle" font-size="10" fill="#3c4043">React + TypeScript</text>
+    <text x="270" y="202" text-anchor="middle" font-size="10" fill="#3c4043">Tailwind CSS</text>
+
+    <!-- Backend -->
+    <rect x="345" y="152" width="130" height="60" rx="6" fill="#ffffff" stroke="#0f9d58" stroke-width="1.5"/>
+    <text x="410" y="172" text-anchor="middle" font-size="12" font-weight="600" fill="#137333">Backend</text>
+    <text x="410" y="188" text-anchor="middle" font-size="10" fill="#3c4043">FastAPI (Python)</text>
+    <text x="410" y="202" text-anchor="middle" font-size="10" fill="#3c4043">Google ADK</text>
+
+    <!-- Agent internal -->
+    <rect x="205" y="225" width="270" height="60" rx="6" fill="#f3e8fd" stroke="#a142f4" stroke-width="1.5"/>
+    <text x="340" y="243" text-anchor="middle" font-size="11" font-weight="700" fill="#8430ce">AI Agent (Gemini 3 Flash Preview)</text>
+    <text x="340" y="258" text-anchor="middle" font-size="9.5" fill="#3c4043">経費科目判定 / 日当計算 / タイトル生成</text>
+    <text x="340" y="272" text-anchor="middle" font-size="9.5" fill="#3c4043">領収書 OCR / Freee API 動的呼出</text>
+  </g>
+
+  <!-- Vertex AI / Agent Platform -->
+  <g filter="url(#shadow)">
+    <rect x="510" y="105" width="150" height="85" rx="8" fill="#f3e8fd" stroke="#a142f4" stroke-width="2"/>
+    <text x="585" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#8430ce">Agent Platform</text>
+    <text x="585" y="141" text-anchor="middle" font-size="10" fill="#5f6368">(Vertex AI)</text>
+    <text x="585" y="160" text-anchor="middle" font-size="10.5" fill="#3c4043">Gemini 3 Flash</text>
+    <text x="585" y="175" text-anchor="middle" font-size="10.5" fill="#3c4043">LLM 推論</text>
+  </g>
+
+  <!-- Firestore -->
+  <g filter="url(#shadow)">
+    <rect x="510" y="200" width="150" height="70" rx="8" fill="#fff8e1" stroke="#f9ab00" stroke-width="2"/>
+    <text x="585" y="220" text-anchor="middle" font-size="12" font-weight="700" fill="#e37400">Cloud Firestore</text>
+    <text x="585" y="238" text-anchor="middle" font-size="9.5" fill="#3c4043">Job / Token / Session</text>
+    <text x="585" y="252" text-anchor="middle" font-size="9.5" fill="#3c4043">Staging 画像 (Blob)</text>
+  </g>
+
+  <!-- Cloud Storage -->
+  <g filter="url(#shadow)">
+    <rect x="510" y="280" width="150" height="65" rx="8" fill="#e6f4ea" stroke="#0f9d58" stroke-width="2"/>
+    <text x="585" y="300" text-anchor="middle" font-size="12" font-weight="700" fill="#137333">Cloud Storage</text>
+    <text x="585" y="317" text-anchor="middle" font-size="9.5" fill="#3c4043">社内規約 (Markdown)</text>
+    <text x="585" y="331" text-anchor="middle" font-size="9.5" fill="#3c4043">動的注入</text>
+  </g>
+
+  <!-- Secret Manager -->
+  <g filter="url(#shadow)">
+    <rect x="510" y="355" width="150" height="60" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="2"/>
+    <text x="585" y="374" text-anchor="middle" font-size="12" font-weight="700" fill="#c5221f">Secret Manager</text>
+    <text x="585" y="392" text-anchor="middle" font-size="9.5" fill="#3c4043">Freee client_id/secret</text>
+  </g>
+
+  <!-- Freee API (external) -->
+  <g filter="url(#shadow)">
+    <rect x="710" y="180" width="150" height="140" rx="10" fill="#fdecec" stroke="#d93025" stroke-width="2"/>
+    <text x="785" y="203" text-anchor="middle" font-size="13" font-weight="700" fill="#c5221f">Freee API</text>
+    <text x="785" y="220" text-anchor="middle" font-size="10" fill="#5f6368">(外部 SaaS)</text>
+    <line x1="725" y1="230" x2="845" y2="230" stroke="#d93025" stroke-width="0.5" stroke-dasharray="2 2"/>
+    <text x="785" y="248" text-anchor="middle" font-size="10" fill="#3c4043">OAuth 2.0</text>
+    <text x="785" y="264" text-anchor="middle" font-size="10" fill="#3c4043">/api/1/receipts</text>
+    <text x="785" y="280" text-anchor="middle" font-size="10" fill="#3c4043">/api/1/expense_applications</text>
+    <text x="785" y="296" text-anchor="middle" font-size="10" fill="#3c4043">経費科目テンプレート</text>
+    <text x="785" y="312" text-anchor="middle" font-size="10" fill="#3c4043">部門・税区分マスタ</text>
+  </g>
+
+  <!-- Arrows -->
+  <!-- User -> Cloud Run -->
+  <line x1="140" y1="225" x2="188" y2="200" stroke="#5f6368" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="164" y="205" text-anchor="middle" font-size="10" fill="#5f6368">HTTPS</text>
+
+  <!-- Backend -> Agent (internal, visual) -->
+  <!-- omitted (implied by containment) -->
+
+  <!-- Agent -> Vertex AI -->
+  <line x1="475" y1="240" x2="510" y2="180" stroke="#a142f4" stroke-width="2" marker-end="url(#arrow2)"/>
+
+  <!-- Backend -> Firestore -->
+  <line x1="475" y1="200" x2="510" y2="220" stroke="#f9ab00" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Agent -> Cloud Storage (規約読込) -->
+  <line x1="475" y1="270" x2="510" y2="300" stroke="#0f9d58" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Backend -> Secret Manager -->
+  <line x1="475" y1="200" x2="510" y2="378" stroke="#d93025" stroke-width="1" stroke-dasharray="4 3"/>
+
+  <!-- Agent -> Freee -->
+  <line x1="475" y1="240" x2="710" y2="230" stroke="#d93025" stroke-width="2.5" marker-end="url(#arrow3)"/>
+  <text x="600" y="228" text-anchor="middle" font-size="10" font-weight="600" fill="#c5221f">経費申請 / 証憑登録</text>
+
+  <!-- Legend / notes at bottom -->
+  <g>
+    <rect x="20" y="380" width="120" height="85" rx="8" fill="#ffffff" stroke="#dadce0" stroke-width="1"/>
+    <text x="80" y="400" text-anchor="middle" font-size="10" font-weight="600" fill="#3c4043">主な処理フロー</text>
+    <text x="30" y="418" font-size="9" fill="#3c4043">1. 領収書アップロード</text>
+    <text x="30" y="432" font-size="9" fill="#3c4043">2. Gemini で OCR</text>
+    <text x="30" y="446" font-size="9" fill="#3c4043">3. 社内規約参照</text>
+    <text x="30" y="460" font-size="9" fill="#3c4043">4. Freee 登録</text>
+  </g>
+
+  <!-- Design principles callout -->
+  <g>
+    <rect x="150" y="380" width="220" height="85" rx="8" fill="#ffffff" stroke="#dadce0" stroke-width="1"/>
+    <text x="260" y="400" text-anchor="middle" font-size="10" font-weight="600" fill="#3c4043">設計原則</text>
+    <text x="160" y="418" font-size="9" fill="#3c4043">• ハードコード禁止 (規約は GCS)</text>
+    <text x="160" y="432" font-size="9" fill="#3c4043">• Freee OpenAPI 動的解釈</text>
+    <text x="160" y="446" font-size="9" fill="#3c4043">• Prompt Injection 対策 (サンドボックス)</text>
+    <text x="160" y="460" font-size="9" fill="#3c4043">• 呼出 API ホワイトリスト</text>
+  </g>
+
+  <!-- Runtime hardening -->
+  <g>
+    <rect x="380" y="380" width="300" height="85" rx="8" fill="#ffffff" stroke="#dadce0" stroke-width="1"/>
+    <text x="530" y="400" text-anchor="middle" font-size="10" font-weight="600" fill="#3c4043">堅牢化・特徴</text>
+    <text x="390" y="418" font-size="9" fill="#3c4043">• Firestore-backed Session (スケールアウト対応)</text>
+    <text x="390" y="432" font-size="9" fill="#3c4043">• 指数バックオフ retry (429 / 5xx)</text>
+    <text x="390" y="446" font-size="9" fill="#3c4043">• 証憑 → 経費申請 のアトミック処理 (ロールバック)</text>
+    <text x="390" y="460" font-size="9" fill="#3c4043">• PDF / 画像 / 和暦・2桁年号 の日付解釈</text>
+  </g>
+</svg>

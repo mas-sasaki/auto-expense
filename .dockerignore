@@ -13,7 +13,6 @@
 .claude
 .firebase
 .vscode
-docs
 infra
 scripts
 firebase-debug.log

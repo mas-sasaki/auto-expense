@@ -36,19 +36,6 @@ class SubmitExpenseResponse(BaseModel):
     message: str
 
 
-class TransportationRequest(BaseModel):
-    date: str
-    from_station: str
-    to_station: str
-    purpose: str
-    department: str
-
-
-class TransportationResponse(BaseModel):
-    job_id: str
-    status: Literal["processing", "incomplete", "ready", "failed"]
-
-
 class PurchaseRequestData(BaseModel):
     request_type: Literal[
         "domestic_trip",

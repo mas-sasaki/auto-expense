@@ -1,0 +1,226 @@
+[
+  {
+    "name": "旅費交通費（公共交通機関特例）- 移動#電車・バス",
+    "account_item": "旅費交通費",
+    "tax_display": "共対仕入",
+    "description": "領収書の無い少額の公共交通機関の申請に利用してください。",
+    "required_receipt": false
+  },
+  {
+    "name": "旅費交通費（領収書あり）- 移動#電車・バス・新幹線・タクシー・飛行機・レンタカー",
+    "account_item": "旅費交通費",
+    "tax_display": "共対仕入",
+    "description": "移動手段支払いの申請に利用してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "旅費交通費 - その他#宿泊・ホテル#国内ツアー",
+    "account_item": "旅費交通費",
+    "tax_display": "共対仕入",
+    "description": "国内の宿泊費・ホテル代・国内ツアー等",
+    "required_receipt": true
+  },
+  {
+    "name": "旅費交通費 - その他#宿泊_移動中の交通機関で宿泊（国内）",
+    "account_item": "旅費交通費",
+    "tax_display": "共対仕入",
+    "description": "国内出張時に車中泊・機内泊・船中泊した場合",
+    "required_receipt": false
+  },
+  {
+    "name": "旅費交通費 - その他#日当（国内）",
+    "account_item": "旅費交通費",
+    "tax_display": "共対仕入",
+    "description": "国内の日当申請用",
+    "required_receipt": false
+  },
+  {
+    "name": "旅費交通費 - 航空代（海外）",
+    "account_item": "旅費交通費",
+    "tax_display": "対象外",
+    "description": "海外出張時の飛行機代",
+    "required_receipt": true
+  },
+  {
+    "name": "旅費交通費 - その他#宿泊・ホテル（海外）",
+    "account_item": "旅費交通費",
+    "tax_display": "対象外",
+    "description": "海外出張時の宿泊代",
+    "required_receipt": true
+  },
+  {
+    "name": "旅費交通費 - その他#宿泊_移動中の交通機関で宿泊（海外）",
+    "account_item": "旅費交通費",
+    "tax_display": "対象外",
+    "description": "海外出張時に車中泊・機内泊・船中泊した場合",
+    "required_receipt": false
+  },
+  {
+    "name": "旅費交通費 - その他#日当（海外_S・A地域）",
+    "account_item": "旅費交通費",
+    "tax_display": "対象外",
+    "description": "SおよびA地域に出張の際の日当 (S: ロンドン・パリ・マドリード・テルアビブ・エルサレム・ニューヨーク / A: ロサンゼルス・サンフランシスコ・ラスベガス・バルセロナ・リスボン・シンガポール)",
+    "required_receipt": false
+  },
+  {
+    "name": "旅費交通費 - その他#日当（海外_B・C地域）",
+    "account_item": "旅費交通費",
+    "tax_display": "対象外",
+    "description": "BおよびC地域に出張の際の日当 (B: ベルリン・シドニー・ムンバイ・ドバイ・香港 / C: シアトル・モスクワ・メルボルン・クアラルンプール・バンコク・ソウル)",
+    "required_receipt": false
+  },
+  {
+    "name": "旅費交通費 - その他#日当（海外_D・E地域）",
+    "account_item": "旅費交通費",
+    "tax_display": "対象外",
+    "description": "DおよびE地域に出張の際の日当 (D: ジャカルタ・北京・上海・台湾・釜山 / E: デリー・マニラ・ハノイ・ホーチミン・S〜E地域に記載のない都市)",
+    "required_receipt": false
+  },
+  {
+    "name": "交際費 - 接待#社外税抜10000円/人以下",
+    "account_item": "交際費",
+    "tax_display": "共対仕入",
+    "description": "社外交際費で一人当たりの金額が10000円(税抜)以下の場合に選択してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "交際費 - 接待#社外税抜10000円/人超",
+    "account_item": "交際費",
+    "tax_display": "共対仕入",
+    "description": "社外交際費で一人当たりの金額が10000円(税抜)を超える場合に選択してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "交際費 - 社内（店内飲食またはお酒のテイクアウト）",
+    "account_item": "交際費",
+    "tax_display": "共対仕入",
+    "description": "社内懇親会・歓送迎会等で店内での飲食した際に選択してください。常駐パートナーさんと社内メンバーでの飲食も含みます。テイクアウトのお酒も対象。",
+    "required_receipt": true
+  },
+  {
+    "name": "交際費 - 社内（テイクアウト）",
+    "account_item": "交際費",
+    "tax_display": "共対仕入8%（軽）",
+    "description": "懇親会・歓送迎会前にテイクアウトの飲食物を購入した場合に選択してください。（軽減税率対象/お酒は対象外）",
+    "required_receipt": true
+  },
+  {
+    "name": "[標準税率]交際費 - 贈答#手土産・お中元・お歳暮・お祝い・餞別品#贈答用の箱代・送料#接待用のタクシー代",
+    "account_item": "交際費",
+    "tax_display": "共対仕入",
+    "description": "贈答品の購入または送料・箱代等。贈答用の際に選択してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "[軽減税率]交際費 - 贈答#手土産・お中元・お歳暮・お祝い・餞別品",
+    "account_item": "交際費",
+    "tax_display": "共対仕入8%（軽）",
+    "description": "贈答品の購入で軽減税率の際に選択してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "[消費対象外]交際費 - 贈答#免税店",
+    "account_item": "交際費",
+    "tax_display": "対象外",
+    "description": "贈答品の購入で免税店で購入した場合等消費税のかからない際に選択してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "[標準税率]会議費#打ち合せ時飲食",
+    "account_item": "会議費",
+    "tax_display": "共対仕入",
+    "description": "会議や打ち合わせ時の飲食で標準税率の際に選択してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "[標準税率]会議費#会議室利用料",
+    "account_item": "会議費",
+    "tax_display": "共対仕入",
+    "description": "会議室利用費用はこちらを選択してください",
+    "required_receipt": true
+  },
+  {
+    "name": "[軽減税率]会議費#打ち合せ時飲食#テイクアウト",
+    "account_item": "会議費",
+    "tax_display": "共対仕入8%（軽）",
+    "description": "テイクアウト弁当、コーヒーやお茶代等軽減税率のものはこちらを選択してください。",
+    "required_receipt": true
+  },
+  {
+    "name": "研修費#研修・セミナー・国内にて開催される資格受験費用",
+    "account_item": "研修費",
+    "tax_display": "共対仕入",
+    "description": "研修・セミナー・国内で開催される資格受験費用",
+    "required_receipt": true
+  },
+  {
+    "name": "運賃#荷物発送（国内）",
+    "account_item": "荷造運賃",
+    "tax_display": "共対仕入",
+    "description": "国内荷物発送費用",
+    "required_receipt": true
+  },
+  {
+    "name": "運賃#荷物発送（海外）#EMS",
+    "account_item": "荷造運賃",
+    "tax_display": "対象外",
+    "description": "海外荷物発送費用・EMS等",
+    "required_receipt": true
+  },
+  {
+    "name": "支払手数料#宿泊や航空券の取消手数料#キャンセル#ソフトウェア購入",
+    "account_item": "支払手数料",
+    "tax_display": "共対仕入",
+    "description": "宿泊や航空券のキャンセル手数料・ソフトウェア購入費",
+    "required_receipt": true
+  },
+  {
+    "name": "消耗品費#備品・消耗品#事務用品#資料印刷",
+    "account_item": "消耗品費",
+    "tax_display": "共対仕入",
+    "description": "備品・消耗品・事務用品・資料印刷代",
+    "required_receipt": true
+  },
+  {
+    "name": "[標準税率]新聞図書費#書籍雑誌",
+    "account_item": "新聞図書費",
+    "tax_display": "共対仕入",
+    "description": "標準税率の新聞代・雑誌費用の際に選択してください",
+    "required_receipt": true
+  },
+  {
+    "name": "[軽減税率]新聞図書費#書籍雑誌",
+    "account_item": "新聞図書費",
+    "tax_display": "共対仕入8%（軽）",
+    "description": "軽減税率の新聞代・雑誌費用（定期購読分）の際に選択してください",
+    "required_receipt": true
+  },
+  {
+    "name": "通信費#切手代#簡易書留代",
+    "account_item": "通信費",
+    "tax_display": "共対仕入",
+    "description": "切手代・簡易書留代",
+    "required_receipt": true
+  },
+  {
+    "name": "福利厚生費#入社時健康診断費用・海外渡航前の健康診断費用#忘年会等全社での飲食会・全社イベント景品",
+    "account_item": "福利厚生費",
+    "tax_display": "共対仕入",
+    "description": "健康診断費用・全社での飲食会・全社イベント景品等",
+    "required_receipt": true
+  },
+  {
+    "name": "広告宣伝費#セミナー開催費用(ヨクスル以外)・寒中見舞等のプレゼント費用",
+    "account_item": "広告宣伝費",
+    "tax_display": "共対仕入",
+    "description": "セミナー開催費用・寒中見舞等のプレゼント費用",
+    "required_receipt": true
+  },
+  {
+    "name": "租税公課 - 印紙#印紙代・各種証明書発行手数料",
+    "account_item": "租税公課",
+    "tax_display": "対象外",
+    "description": "印鑑証明等各種証明書発行手数料・印紙代",
+    "required_receipt": true
+  }
+]
