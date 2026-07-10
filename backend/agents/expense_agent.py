@@ -230,6 +230,19 @@ PDF に複数ページがある場合は、領収書として意味のあるペ�
 
 読み取れない場合のみ null にすること。今日の日付は使わないこと。
 
+## 往復交通費の追加抽出 (航空券 / 特急券 / 新幹線 の場合)
+
+領収書が **往復チケット**の場合、以下の追加項目を可能な限り埋めてください:
+
+- **`outbound_date`**: 往路 (行き) の搭乗日 (YYYY-MM-DD)
+- **`return_date`**: 復路 (帰り) の搭乗日 (YYYY-MM-DD)
+- **`is_round_trip`**: 領収書に「往復」or "Round Trip" or 2つの区間 (行き + 帰り) が明記
+  されていれば true、片道なら false、不明なら null
+- **`nights`**: 領収書に「N泊」と明記があれば整数、不明なら null (宿泊費領収書用)
+
+これらは無ければ null で構いません。日付が 1 つしか読めない場合は
+`outbound_date` にのみ入れ、`return_date` は null にすること。
+
 ## 出力形式 (JSON)
 
 ```json
@@ -240,7 +253,11 @@ PDF に複数ページがある場合は、領収書として意味のあるペ�
   "description": "品目・内容 (数行の要約)",
   "category_hint": "勘定科目のヒント（例: 交通費 / 飲食費 / 宿泊費 / 消耗品費 / 通信費 等）",
   "currency": "JPY もしくは領収書上の通貨コード",
-  "tax_amount": 数値（税額、不明な場合はnull）
+  "tax_amount": 数値（税額、不明な場合はnull）,
+  "outbound_date": "YYYY-MM-DD or null",
+  "return_date": "YYYY-MM-DD or null",
+  "is_round_trip": true / false / null,
+  "nights": 整数 or null
 }}
 ```
 
