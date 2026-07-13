@@ -1,12 +1,13 @@
 # auto-expense — 自律型経費精算AIエージェント
 
-領収書の画像をアップロードするか、移動区間を入力するだけで、AIが自律的にFreee APIの仕様を解釈して経費の下書き登録を完結させます。
+領収書 (画像 / PDF) をアップロードするだけで、AI エージェントが経費科目・日当を自動判定し、Freee に経費申請を下書き登録します。会社の経費規程は GCS 上の Markdown を動的注入するため、コード変更なしで他社にも適応可能です。
 
 ## 特徴
 
-- **AIによるAPIリクエスト動的生成** — Freee APIの仕様書をその都度読み込み、ハードコードなしでリクエストを構築
-- **動的フォーム生成** — 不足情報がある場合のみ、必要な項目をUIに動的表示
-- **交通費の自動計算** — 出発地と到着地を入力するだけで、Yahoo! 乗換案内APIから運賃を自動取得
+- **AI によるリクエスト動的生成** — Freee API 仕様書と社内規約をランタイムで読み込み、ハードコードなしでリクエストを構築
+- **動的フォーム生成** — 不足情報がある場合のみ、必要な項目を UI に動的表示
+- **複数領収書の一括処理** — 画像 / PDF を並列 OCR し、1 つの経費申請にまとめて登録
+- **旅費規程の自動適用** — 出張系領収書を検出したら日当を自動計算 (日別内訳付き)
 
 ## 技術スタック
 
@@ -14,8 +15,8 @@
 |---|---|
 | フロントエンド | React (TypeScript) + Tailwind CSS |
 | バックエンド | Python (FastAPI) + Google Cloud Run |
-| AI エージェント | Google ADK + Gemini 3 Flash (Agent Platform) |
-| 外部 API | Freee API (OAuth2) / Yahoo! 乗換案内 API |
+| AI エージェント | Google ADK + Gemini 3 Flash (Agent Platform / Vertex AI) |
+| 外部 API | Freee API (OAuth2) |
 | ユーザー認証 | Firebase Authentication (Google ログイン) |
 | ジョブ状態管理 | Cloud Firestore |
 
@@ -26,7 +27,6 @@
 - [Nix](https://nixos.org/) + [direnv](https://direnv.net/) (開発環境管理)
 - Google Cloud プロジェクト (Agent Platform, Cloud Run, Firestore 有効化済み)
 - Freee デベロッパーアカウント ([developer.freee.co.jp](https://developer.freee.co.jp/))
-- Yahoo! デベロッパーアカウント (乗換案内API)
 
 ### 開発環境の起動
 
@@ -60,9 +60,6 @@ GOOGLE_APPLICATION_CREDENTIALS=path/to/service-account.json
 FREEE_CLIENT_ID=your-client-id
 FREEE_CLIENT_SECRET=your-client-secret
 
-# Yahoo! 乗換案内 API
-YAHOO_API_KEY=your-api-key
-
 # Firebase
 FIREBASE_PROJECT_ID=your-project-id
 ```
@@ -75,10 +72,10 @@ FIREBASE_PROJECT_ID=your-project-id
 
 | メソッド | パス | 説明 |
 |---|---|---|
-| `POST` | `/api/analyze-receipt` | 領収書画像を解析してジョブIDを返す |
+| `POST` | `/api/analyze-receipt` | 領収書 (画像 / PDF) を解析してジョブIDを返す |
 | `GET` | `/api/status/{job_id}` | ジョブの処理状況を取得 |
-| `POST` | `/api/submit-expense` | 経費データをFreeeに登録 |
-| `POST` | `/api/transportation` | 交通費を経路検索から算出・登録 |
+| `POST` | `/api/submit-expense` | 証憑登録 → 経費申請の作成をまとめて実行 |
+| `POST` | `/api/admin/register-expense-templates` | 社内定義済みの経費科目を Freee に一括登録 |
 
 ## Claude Code スキル
 

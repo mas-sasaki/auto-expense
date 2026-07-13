@@ -41,7 +41,6 @@ cmd_secrets() {
   echo ""
   echo "  printf '%s' '<FREEE_CLIENT_ID>'     | gcloud secrets versions add freee-client-id     --data-file=- --project=${PROJECT_ID}"
   echo "  printf '%s' '<FREEE_CLIENT_SECRET>' | gcloud secrets versions add freee-client-secret --data-file=- --project=${PROJECT_ID}"
-  echo "  printf '%s' '<YAHOO_API_KEY>'       | gcloud secrets versions add yahoo-api-key       --data-file=- --project=${PROJECT_ID}"
 }
 
 cmd_build() {

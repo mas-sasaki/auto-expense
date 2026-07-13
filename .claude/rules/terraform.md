@@ -131,7 +131,6 @@ module "backend_api" {
   secrets = {
     FREEE_CLIENT_ID     = "freee-client-id"
     FREEE_CLIENT_SECRET = "freee-client-secret"
-    YAHOO_API_KEY       = "yahoo-api-key"
   }
 }
 ```

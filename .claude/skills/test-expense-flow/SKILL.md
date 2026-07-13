@@ -46,15 +46,3 @@ curl -s -X POST http://localhost:8000/api/submit-expense \
   }' | python3 -m json.tool
 ```
 
-## 5. 交通費フローのテスト
-
-```bash
-curl -s -X POST http://localhost:8000/api/transportation \
-  -H "Content-Type: application/json" \
-  -d '{
-    "from": "渋谷",
-    "to": "新宿",
-    "date": "2026-05-07",
-    "purpose": "顧客訪問"
-  }' | python3 -m json.tool
-```

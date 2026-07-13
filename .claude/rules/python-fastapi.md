@@ -90,13 +90,15 @@ backend/
 │   └── routes/
 │       ├── receipt.py      # POST /api/analyze-receipt, /api/submit-expense
 │       ├── status.py       # GET /api/status/{job_id}
-│       └── transportation.py
+│       ├── auth.py         # Freee OAuth 認証フロー
+│       └── admin.py        # 経費科目マスタ一括登録
 ├── agents/
 │   ├── expense_agent.py    # ADK エージェント定義
+│   ├── firestore_session_service.py  # Firestore バックエンド Session
 │   └── tools/              # ADK ツール定義
 ├── services/
 │   ├── freee_client.py     # Freee API クライアント
-│   └── yahoo_transit.py    # Yahoo! 乗換案内 API クライアント
+│   └── job_service.py      # Firestore ジョブ管理
 ├── models/
 │   ├── expense.py          # 経費関連 Pydantic モデル
 │   └── job.py              # ジョブステータスモデル
@@ -176,7 +178,6 @@ class Settings(BaseSettings):
     google_cloud_project: str
     freee_client_id: str
     freee_client_secret: str
-    yahoo_api_key: str
 
     model_config = SettingsConfig(env_file=".env.local")
 

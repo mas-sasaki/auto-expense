@@ -25,14 +25,13 @@ frontend/src/
 │   ├── ui/               # Button等の汎用コンポーネント
 │   └── forms/            # Form関連コンポーネント
 ├── features/             # 機能ごとに分割
-│   ├── receipt/          # 領収書解析機能
+│   ├── receipt/          # 領収書解析・経費申請機能
 │   │   ├── components/
 │   │   ├── hooks/
 │   │   ├── services/
 │   │   ├── types/
 │   │   └── ReceiptPage.tsx
-│   ├── expense/          # 経費登録機能
-│   └── transportation/   # 交通費入力機能
+│   └── expense/          # 経費登録機能
 ├── hooks/                # グローバル共通カスタムフック
 ├── services/             # APIクライアント (バックエンドAPI呼び出し)
 ├── types/                # 共有型定義 (バックエンドモデルと同期)

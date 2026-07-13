@@ -2,7 +2,6 @@ locals {
   secret_ids = [
     "freee-client-id",
     "freee-client-secret",
-    "yahoo-api-key",
   ]
 }
 
